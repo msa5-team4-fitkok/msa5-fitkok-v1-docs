@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4. 이미지 올리기 · meerkatgram 교육 문서</title>
+<link rel="stylesheet" href="assets/highlight.css">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-base="">
+<header class="top">
+  <button type="button" class="menu" aria-controls="side" aria-expanded="false">목록</button>
+  <a class="brand" href="../index.html">meerkatgram <span>교육 문서</span></a>
+  <div class="search"><input type="search" id="q" placeholder="문서 검색 (예: 갱신, E21, POL-AUTH-05)" autocomplete="off"><div id="results" hidden></div></div>
+</header>
+<div class="layout">
+<nav class="side" id="side"><ul><li><a href="../index.html">시작 페이지</a></li></ul><p class="nav-title">교재</p><ul><li><a href="textbook-00-orientation.html">0. 오리엔테이션</a></li><li><a href="textbook-01-setup.html">1. 환경 준비와 실행</a></li><li><a href="textbook-02-backend-structure.html">2. 백엔드 구조와 공통 처리</a></li><li><a href="textbook-03-database-mybatis.html">3. 데이터베이스와 MyBatis</a></li><li><a href="textbook-04-image-upload.html" class="current" aria-current="page">4. 이미지 올리기</a></li><li><a href="textbook-05-signup.html">5. 회원가입</a></li><li><a href="textbook-06-login-token.html">6. 로그인과 토큰</a></li><li><a href="textbook-07-authorization.html">7. 인가</a></li><li><a href="textbook-08-post-comment-like.html">8. 게시글, 댓글, 좋아요</a></li><li><a href="textbook-09-frontend-structure.html">9. 클라이언트 구조</a></li><li><a href="textbook-10-frontend-auth.html">10. API 요청과 로그인 상태</a></li><li><a href="textbook-11-frontend-screens.html">11. 화면</a></li></ul><p class="nav-title">플로우차트</p><ul><li><a href="flowcharts.html">플로우차트 모음</a></li></ul><p class="nav-title">설계 문서</p><ul><li><a href="01-business-policy.html">정책서</a></li><li><a href="02-requirements-specification.html">요구사항 명세서</a></li><li><a href="03-architecture-design.html">아키텍처 설계서</a></li><li><a href="04-database-erd-design.html">ERD 설계서</a></li><li><a href="05-api-design.html">API 설계서</a></li><li><a href="06-screen-design.html">화면 설계서</a></li></ul><p class="nav-title">화면 시안</p><ul><li><a href="prototype/screens.html" target="_blank" rel="noopener">시안 열기</a></li></ul></nav>
+<main>
+<article class="doc book doc-04-image-upload"><p class="kind">교재</p><h1>4. 이미지 올리기</h1><div class="added summary"><p class="added-tag">덧붙인 요약 · 기준은 아래 본문</p><ul>
+<li>이미지 파일은 MinIO에 두고, 데이터베이스에는 <strong>주소</strong>를 저장한다</li>
+<li>&quot;파일 올리기&quot;와 &quot;등록&quot;은 서로 다른 요청이다</li>
+<li>파일 이름의 확장자로 허용한 종류인지 확인하고, 저장할 <code>Content-Type</code>은 서버가 정한다</li>
+<li>훈련 중에는 버킷을 함께 쓰므로 저장 경로를 자기 이니셜로 시작한다</li>
+</ul>
+</div><p>프로필 이미지와 게시글 이미지는 MinIO에 저장한다. 규칙은 <a class="ref" href="01-business-policy.html#POL-COM-02" title="이미지 파일"><code>POL-COM-02</code></a>다.</p>
+<section class="part"><h2 id="1강-객체-저장소와-올리기-흐름">1강. 객체 저장소와 올리기 흐름</h2><div class="box goal" id="학습-목표"><p class="box-title">학습 목표</p><ul>
+<li>파일을 서버의 디스크에 두지 않는 이유를 설명할 수 있다</li>
+<li>&quot;올리기&quot;와 &quot;등록&quot;이 나뉜 흐름을 설명할 수 있다</li>
+</ul>
+</div><h3 id="1-1-왜-객체-저장소인가">1-1. 왜 객체 저장소인가</h3><div class="table-wrap"><table><thead><tr><th>서버 디스크에 저장</th><th>객체 저장소에 저장</th></tr></thead><tbody><tr><td>서버를 바꾸거나 늘리면 파일이 따라가지 않는다</td><td>파일이 서버와 분리된다</td></tr><tr><td>이미지를 내려 주는 일도 API 서버가 한다</td><td>브라우저가 저장소에서 직접 읽는다</td></tr></tbody></table></div><p>MinIO는 S3 방식의 API를 제공하는 객체 저장소다. <strong>버킷</strong> 안에 <strong>객체 키</strong>(예: <code>post/image/20261201_....png</code>)로 파일을 둔다.</p>
+<h3 id="1-2-두-번의-요청">1-2. 두 번의 요청</h3><div class="code"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy">복사</button></div><pre><code class="hljs">① 파일 올리기   브라우저 → API 서버 → MinIO        응답: 이미지 주소(fileUri)
+② 가입/등록     브라우저 → API 서버 → 데이터베이스    요청에 이미지 주소를 담는다</code></pre></div><ul>
+<li>파일 올리기는 <code>multipart/form-data</code>, 가입과 등록은 JSON이다.</li>
+<li>두 요청은 서로 다른 트랜잭션이다. ②를 하지 않거나 실패해도 <strong>올린 파일은 남는다.</strong></li>
+<li>②에서 서버는 <strong>사용할 수 있는 이미지 주소인지</strong> 확인한다(<a class="ref" href="01-business-policy.html#POL-COM-02" title="이미지 파일"><code>POL-COM-02</code></a>). 주소는 요청한 쪽이 보내는 값이라 그대로 믿지 않는다.</li>
+</ul>
+<div class="table-wrap"><table><thead><tr><th>API</th><th>대상</th><th>부를 수 있는 상태</th></tr></thead><tbody><tr><td><code>POST /api/files/users/profiles</code></td><td>프로필 이미지</td><td>비로그인만 (가입 전에 올린다)</td></tr><tr><td><code>POST /api/files/posts/images</code></td><td>게시글 이미지</td><td>로그인</td></tr></tbody></table></div><div class="box recap" id="1강-정리"><p class="box-title">1강 정리</p><ul>
+<li>데이터베이스에는 파일이 아니라 주소를 저장한다</li>
+<li>올리기와 등록은 따로 요청한다</li>
+</ul>
+</div></section>
+<section class="part"><h2 id="2강-서비스의-처리-순서">2강. 서비스의 처리 순서</h2><div class="added"><p class="added-tag">이해를 돕는 덧붙임</p><figure class="diagram"><pre class="mermaid">%% flow: 백엔드 | 이미지 올리기의 처리 순서 | 파일을 검사하고, 이름을 만들고, 저장한 뒤 주소를 돌려준다.
+flowchart LR
+  A[&quot;파일 검사&lt;br/&gt;확장자&quot;] --&gt; B[&quot;이름 만들기&quot;] --&gt; C[&quot;MinIO에 저장&quot;] --&gt; D[&quot;이미지 주소&lt;br/&gt;응답&quot;]
+  A --&gt;|&quot;검사 실패&quot;| X[&quot;E21&quot;]
+  C --&gt;|&quot;저장 실패&quot;| Y[&quot;E31&quot;]</pre></figure></div><div class="box goal" id="학습-목표-2"><p class="box-title">학습 목표</p><ul>
+<li>파일을 저장하기까지의 단계를 설명할 수 있다</li>
+</ul>
+</div><div class="code"><div class="code-head"><span class="code-file"><span class="code-file-label">파일:</span> domain/file/service/FileService.java</span><button type="button" class="copy">복사</button></div><pre><code class="hljs">    <span class="hljs-keyword">public</span> <span class="hljs-type">FileResponseDTO</span> <span class="hljs-title function_">uploadProfile</span><span class="hljs-params">(MultipartFile file)</span> {
+        <span class="hljs-keyword">return</span> <span class="hljs-built_in">this</span>.upload(minioProperties.minioProfilePath(), file);
+    }
+
+    <span class="hljs-keyword">public</span> <span class="hljs-type">FileResponseDTO</span> <span class="hljs-title function_">uploadPostImage</span><span class="hljs-params">(MultipartFile file)</span> {
+        <span class="hljs-keyword">return</span> <span class="hljs-built_in">this</span>.upload(minioProperties.minioImagePath(), file);
+    }
+
+    <span class="hljs-keyword">private</span> <span class="hljs-type">FileResponseDTO</span> <span class="hljs-title function_">upload</span><span class="hljs-params">(String directory, MultipartFile file)</span> {
+        <span class="hljs-comment">// 파일 검증</span>
+        <span class="hljs-type">ImageType</span> <span class="hljs-variable">imageType</span> <span class="hljs-operator">=</span> minioManager.validateImage(file);
+
+        <span class="hljs-comment">// 파일 경로 생성</span>
+        <span class="hljs-type">String</span> <span class="hljs-variable">objectKey</span> <span class="hljs-operator">=</span> minioManager.generateObjectKey(directory, imageType);
+
+        <span class="hljs-comment">// 파일 업로드</span>
+        minioManager.uploadFile(objectKey, file, imageType);
+
+        <span class="hljs-keyword">return</span> FileResponseDTO.from(minioManager.createMinioObjectUri(objectKey));
+    }</code></pre></div><p>두 업로드는 <strong>저장 경로만 다르고</strong> 처리는 같다. 검사 → 이름 만들기 → 저장 → 주소 만들기 순서다.</p>
+<p>저장소를 다루는 세부 작업은 <code>global/minio/MinioManager</code>에 모았다. <code>domain</code>의 서비스는 MinIO SDK를 직접 쓰지 않는다.</p>
+</section>
+<section class="part"><h2 id="3강-파일-검사">3강. 파일 검사</h2><div class="box goal" id="학습-목표-3"><p class="box-title">학습 목표</p><ul>
+<li>허용하는 이미지 종류를 어디에서 관리하고 어떻게 확인하는지 설명할 수 있다</li>
+</ul>
+</div><h3 id="3-1-허용-용량">3-1. 허용 용량</h3><div class="code"><div class="code-head"><span class="code-file"><span class="code-file-label">파일:</span> src/main/resources/application.yaml</span><button type="button" class="copy">복사</button></div><pre><code class="hljs">  <span class="hljs-attr">servlet:</span>
+    <span class="hljs-attr">multipart:</span>
+      <span class="hljs-attr">max-file-size:</span> <span class="hljs-string">10MB</span>
+      <span class="hljs-attr">max-request-size:</span> <span class="hljs-string">20MB</span></code></pre></div><p>용량을 넘은 요청은 컨트롤러에 도달하기 전에 거부되고, 예외 처리기가 <code>E23</code>으로 바꾼다. 그래서 <strong>용량 확인은 로그인 확인보다 먼저</strong> 일어난다.</p>
+<h3 id="3-2-확장자-확인">3-2. 확장자 확인</h3><div class="code"><div class="code-head"><span class="code-file"><span class="code-file-label">파일:</span> global/minio/MinioManager.java</span><button type="button" class="copy">복사</button></div><pre><code class="hljs">        <span class="hljs-comment">// 파일 확장자 검증</span>
+        <span class="hljs-type">String</span> <span class="hljs-variable">extension</span> <span class="hljs-operator">=</span> StringUtils.getFilenameExtension(file.getOriginalFilename());
+
+        <span class="hljs-keyword">return</span> ImageType.fromExtension(extension)
+            .orElseThrow(() -&gt; <span class="hljs-built_in">this</span>.invalidFile(<span class="hljs-string">&quot;파일 업로드 실패: 허용하지 않는 확장자&quot;</span>));</code></pre></div><ul>
+<li><code>StringUtils.getFilenameExtension</code>(Spring)은 파일 이름에서 마지막 <code>.</code> 뒤의 글자를 돌려준다. 이름이 없거나 <code>.</code>이 없으면 <code>null</code>이고, 그러면 거부된다.</li>
+<li>확인하는 것은 <strong>파일 이름</strong>이다. 파일의 내용은 읽지 않는다.</li>
+</ul>
+<div class="code"><div class="code-head"><span class="code-file"><span class="code-file-label">파일:</span> global/minio/MinioManager.java</span><button type="button" class="copy">복사</button></div><pre><code class="hljs">    <span class="hljs-keyword">private</span> <span class="hljs-type">BusinessException</span> <span class="hljs-title function_">invalidFile</span><span class="hljs-params">(String message)</span> {
+        <span class="hljs-keyword">return</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">BusinessException</span>(CustomErrorCode.INVALID_PARAMETER_ERROR, message);
+    }</code></pre></div><p>거부한 이유(<code>message</code>)는 로그에만 남는다. 응답은 <code>E21</code>이다.</p>
+<h3 id="3-3-허용하는-이미지-종류">3-3. 허용하는 이미지 종류</h3><div class="code"><div class="code-head"><span class="code-file"><span class="code-file-label">파일:</span> global/minio/constant/ImageType.java</span><button type="button" class="copy">복사</button></div><pre><code class="hljs"><span class="hljs-keyword">public</span> <span class="hljs-keyword">enum</span> <span class="hljs-title class_">ImageType</span> {
+    JPG(<span class="hljs-string">&quot;jpg&quot;</span>, <span class="hljs-string">&quot;image/jpeg&quot;</span>)
+    , JPEG(<span class="hljs-string">&quot;jpeg&quot;</span>, <span class="hljs-string">&quot;image/jpeg&quot;</span>)
+    , PNG(<span class="hljs-string">&quot;png&quot;</span>, <span class="hljs-string">&quot;image/png&quot;</span>)
+    , GIF(<span class="hljs-string">&quot;gif&quot;</span>, <span class="hljs-string">&quot;image/gif&quot;</span>)
+    , WEBP(<span class="hljs-string">&quot;webp&quot;</span>, <span class="hljs-string">&quot;image/webp&quot;</span>);
+
+    <span class="hljs-keyword">private</span> <span class="hljs-keyword">final</span> String extension;
+    <span class="hljs-keyword">private</span> <span class="hljs-keyword">final</span> String contentType;
+
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">static</span> <span class="hljs-type">Optional</span>&lt;ImageType&gt; <span class="hljs-title function_">fromExtension</span><span class="hljs-params">(String extension)</span> {
+        <span class="hljs-keyword">return</span> Arrays.stream(values())
+            .filter(imageType -&gt; imageType.extension.equalsIgnoreCase(extension))
+            .findFirst();
+    }
+}</code></pre></div><ul>
+<li>허용하는 확장자와 그 형식 정보(<code>Content-Type</code>)를 <strong>이 enum 한 곳</strong>에서 관리한다.</li>
+<li><code>equalsIgnoreCase</code>라서 <code>A.JPG</code>처럼 대문자인 확장자도 받는다.</li>
+<li><code>svg</code>는 허용하지 않는다. 글자로 된 형식이라 스크립트를 담을 수 있다.</li>
+</ul>
+<div class="box recap" id="3강-정리"><p class="box-title">3강 정리</p><ul>
+<li>허용한 확장자의 파일만 받는다</li>
+<li>허용하는 종류는 <code>ImageType</code>에서 관리한다</li>
+</ul>
+</div></section>
+<section class="part"><h2 id="4강-이름-저장-주소">4강. 이름, 저장, 주소</h2><div class="box goal" id="학습-목표-4"><p class="box-title">학습 목표</p><ul>
+<li>서버가 파일 이름과 형식 정보를 정하는 이유를 설명할 수 있다</li>
+</ul>
+</div><h3 id="4-1-객체-키-만들기">4-1. 객체 키 만들기</h3><div class="code"><div class="code-head"><span class="code-file"><span class="code-file-label">파일:</span> global/minio/MinioManager.java</span><button type="button" class="copy">복사</button></div><pre><code class="hljs">    <span class="hljs-keyword">public</span> <span class="hljs-type">String</span> <span class="hljs-title function_">generateFileName</span><span class="hljs-params">()</span> {
+        <span class="hljs-type">DateTimeFormatter</span> <span class="hljs-variable">dateFormatter</span> <span class="hljs-operator">=</span> DateTimeFormatter.ofPattern(<span class="hljs-string">&quot;yyyyMMdd&quot;</span>);
+        <span class="hljs-type">LocalDate</span> <span class="hljs-variable">now</span> <span class="hljs-operator">=</span> LocalDate.now();
+
+        <span class="hljs-keyword">return</span> now.format(dateFormatter) + <span class="hljs-string">&quot;_&quot;</span> + UUID.randomUUID();
+    }</code></pre></div><ul>
+<li>올린 파일의 원래 이름은 쓰지 않는다. <strong>같은 이름끼리 덮어쓰지 않고</strong>, 이름에 담긴 정보나 위험한 문자가 저장소에 들어가지 않는다.</li>
+<li>확장자는 원래 이름의 글자를 그대로 붙이지 않고, 확인한 종류(<code>ImageType</code>)의 값을 쓴다. 그래서 <code>A.JPG</code>는 <code>.jpg</code>로 저장된다.</li>
+</ul>
+<h3 id="4-2-저장">4-2. 저장</h3><div class="code"><div class="code-head"><span class="code-file"><span class="code-file-label">파일:</span> global/minio/MinioManager.java</span><button type="button" class="copy">복사</button></div><pre><code class="hljs">            minioClient
+                .putObject(
+                    PutObjectArgs.builder()
+                        .bucket(minioProperties.minioBucket())  <span class="hljs-comment">// 파일이 저장될 MinIO의 버킷명</span>
+                        .object(objectKey)                  <span class="hljs-comment">// 버킷 내부에서 관리될 전체 저장 경로</span>
+                        .stream(
+                            inputStream,                    <span class="hljs-comment">// 업로드할 파일의 InputStream</span>
+                            file.getSize(),                 <span class="hljs-comment">// 업로드할 파일의 크기</span>
+                            -<span class="hljs-number">1</span>                              <span class="hljs-comment">// 업로드시 패킷 크기(-1은 Minio SDK가 적절하게 조절해서 전송)</span>
+                        )
+                        .contentType(imageType.getContentType()) <span class="hljs-comment">// 파일의 MIME 타입 (서버가 정한 값)</span>
+                        .build()
+                );
+        } <span class="hljs-keyword">catch</span> (Exception e) {
+            <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">BusinessException</span>(CustomErrorCode.FILE_MANAGED_ERROR, <span class="hljs-string">&quot;파일 업로드 실패: MinIO 업로드 실패, &quot;</span> + objectKey + <span class="hljs-string">&quot; &quot;</span> + e.getMessage());
+        }</code></pre></div><ul>
+<li>저장할 때 <code>contentType</code>을 <strong>서버가 정한 값</strong>(<code>ImageType</code>의 값)으로 지정한다. 브라우저가 이미지를 읽을 때 이 값을 받는다.</li>
+<li>요청의 <code>Content-Type</code>(<code>file.getContentType()</code>)은 쓰지 않는다. <strong>보내는 쪽이 마음대로 정할 수 있는 값</strong>이라, 그대로 저장하면 이미지 이름의 파일이 웹 페이지(<code>text/html</code>)로 열리게 만들 수 있다.</li>
+<li>저장소에서 난 오류는 <code>FILE_MANAGED_ERROR</code>(<code>E31</code>)로 바꾼다.</li>
+</ul>
+<h3 id="4-3-이미지-주소">4-3. 이미지 주소</h3><div class="code"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy">복사</button></div><pre><code class="hljs">MINIO_ENDPOINT / MINIO_BUCKET / 객체 키
+예) http://localhost:9000/meerkat/abc/post/image/20261201_9a319686-....png</code></pre></div><p>예의 <code>abc</code>는 훈련생 이니셜이다. 버킷을 함께 쓰므로 저장 경로(<code>MINIO_PROFILE_PATH</code>, <code>MINIO_IMAGE_PATH</code>)를 자기 이니셜로 시작하게 설정한다(<a href="textbook-01-setup.html">1장</a> 3강).</p>
+<p>데이터베이스에 저장되는 값이 이 주소 전체다. 따라서 <strong>저장소의 주소를 바꾸면 이미 저장한 이미지가 보이지 않는다</strong>(<a class="ref" href="03-architecture-design.html#DEC-ARCH-06" title="이미지 파일은 객체 저장소에 두고, 데이터베이스에는 이미지 주소를 저장한다"><code>DEC-ARCH-06</code></a>).</p>
+<div class="box recap" id="4강-정리"><p class="box-title">4강 정리</p><ul>
+<li>저장할 이름은 서버가 만들고, 확장자와 형식 정보는 <code>ImageType</code>의 값을 쓴다</li>
+<li>저장한 주소에는 저장소의 주소가 들어 있다</li>
+</ul>
+</div></section>
+<section class="part"><h2 id="확인하기">확인하기</h2><p>로그인하지 않은 상태에서 프로필 이미지 올리기를 호출한다. <code>photo.png</code>는 실제 PNG 파일이다.</p>
+<div class="code"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy">복사</button></div><pre><code class="hljs">curl -i -X POST <span class="hljs-string">&quot;http://localhost:8080/api/files/users/profiles&quot;</span> -F <span class="hljs-string">&quot;file=@photo.png&quot;</span></code></pre></div><p>→ <code>200</code>, <code>00</code>. <code>payload.fileUri</code>를 브라우저에서 열어 이미지가 보이는지 확인한다.</p>
+<p>글 파일을 만들어 올려 본다. 허용하지 않는 확장자다.</p>
+<div class="code"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy">복사</button></div><pre><code class="hljs"><span class="hljs-built_in">echo</span> <span class="hljs-string">&quot;not an image&quot;</span> &gt; memo.txt</code></pre></div><div class="code"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy">복사</button></div><pre><code class="hljs">curl -i -X POST <span class="hljs-string">&quot;http://localhost:8080/api/files/users/profiles&quot;</span> -F <span class="hljs-string">&quot;file=@memo.txt&quot;</span></code></pre></div><p>→ <code>400</code>, <code>E21</code></p>
+<div class="code"><div class="code-head"><span class="code-lang">json</span><button type="button" class="copy">복사</button></div><pre><code class="hljs"><span class="hljs-punctuation">{</span><span class="hljs-attr">&quot;code&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-string">&quot;E21&quot;</span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;message&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-string">&quot;INVALID_PARAMETER_ERROR&quot;</span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;payload&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-literal"><span class="hljs-keyword">null</span></span><span class="hljs-punctuation">}</span></code></pre></div><p>추가로 확인한다.</p>
+<ol class="checklist" start="1"><li><input type="checkbox" data-check="04-image-upload:1" aria-label="확인함"><div>10MB를 넘는 파일을 올리면 <code>413</code>, <code>E23</code></div></li><li><input type="checkbox" data-check="04-image-upload:2" aria-label="확인함"><div>로그인한 액세스 토큰을 담아 프로필 업로드를 호출하면 <code>409</code>, <code>E05</code> (토큰은 6장에서 받는다)</div></li></ol></section>
+<section class="part"><h2 id="이-챕터에서-본-것">이 챕터에서 본 것</h2><div class="table-wrap"><table><thead><tr><th>항목</th><th>위치</th></tr></thead><tbody><tr><td>업로드 API</td><td><code>domain/file</code></td></tr><tr><td>검사, 이름, 저장, 주소</td><td><code>global/minio/MinioManager</code></td></tr><tr><td>허용 이미지 종류</td><td><code>global/minio/constant/ImageType</code></td></tr><tr><td>접속 설정</td><td><code>global/minio/config</code></td></tr></tbody></table></div><p>다음: <a href="textbook-05-signup.html">회원가입</a></p>
+</section></article><nav class="pager"><a class="prev" href="textbook-03-database-mybatis.html"><span>이전</span>3. 데이터베이스와 MyBatis</a><a class="next" href="textbook-05-signup.html"><span>다음</span>5. 회원가입</a></nav>
+</main>
+<nav class="toc" aria-label="이 문서의 목차"><p class="nav-title">이 문서의 목차</p><ul><li class="d2"><a href="#1강-객체-저장소와-올리기-흐름">1강. 객체 저장소와 올리기 흐름</a></li><li class="d3"><a href="#1-1-왜-객체-저장소인가">1-1. 왜 객체 저장소인가</a></li><li class="d3"><a href="#1-2-두-번의-요청">1-2. 두 번의 요청</a></li><li class="d2"><a href="#2강-서비스의-처리-순서">2강. 서비스의 처리 순서</a></li><li class="d2"><a href="#3강-파일-검사">3강. 파일 검사</a></li><li class="d3"><a href="#3-1-허용-용량">3-1. 허용 용량</a></li><li class="d3"><a href="#3-2-확장자-확인">3-2. 확장자 확인</a></li><li class="d3"><a href="#3-3-허용하는-이미지-종류">3-3. 허용하는 이미지 종류</a></li><li class="d2"><a href="#4강-이름-저장-주소">4강. 이름, 저장, 주소</a></li><li class="d3"><a href="#4-1-객체-키-만들기">4-1. 객체 키 만들기</a></li><li class="d3"><a href="#4-2-저장">4-2. 저장</a></li><li class="d3"><a href="#4-3-이미지-주소">4-3. 이미지 주소</a></li><li class="d2"><a href="#확인하기">확인하기</a></li><li class="d2"><a href="#이-챕터에서-본-것">이 챕터에서 본 것</a></li></ul></nav>
+</div>
+<script src="assets/mermaid.min.js"></script>
+<script src="assets/search-index.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

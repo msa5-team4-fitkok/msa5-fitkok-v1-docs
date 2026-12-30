@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="ko" data-redirect-expired="SCR-AUTH-01.html?msg=need-login&amp;role=guest" data-redirect-guest="SCR-AUTH-01.html?msg=need-login" data-redirect-error="SCR-COM-01.html?code=e10" data-redirect-error-bad="SCR-COM-01.html?code=e21" data-redirect-error-server="SCR-COM-01.html?code=e80" data-role="member" data-own="yes" data-state="normal" data-liked="no" data-busy="none" data-dialog="none" data-msg="none" data-width="auto" data-sidebar="open">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>게시글 상세 - meerkatgram 시안</title>
+  <link rel="stylesheet" href="common.css">
+</head>
+<body>
+  <div class="proto-layout">
+    <!-- 시안 조작과 화면 목록: 설계 대상이 아니다 -->
+    <aside class="proto-sidebar">
+      <section class="proto-section">
+        <div class="proto-title"><strong>시안 조작</strong><span>(설계 대상 아님)</span><button type="button" data-set="sidebar=closed">접기</button></div>
+    <label>화면 폭<select data-proto-key="width"><option value="auto">자동(영역 전체)</option><option value="mobile">모바일 폭</option></select></label>
+    <label>로그인 상태<select data-proto-key="role"><option value="guest">로그인 안 함</option><option value="member">일반 회원</option><option value="super">SUPER 회원</option></select></label>
+    <label>게시글 작성자<select data-proto-key="own"><option value="yes">본인 게시글</option><option value="no">다른 사람 게시글</option></select></label>
+    <label>화면 상태<select data-proto-key="state"><option value="normal">정상</option><option value="loading">불러오는 중</option><option value="empty">내용 없음(댓글 없음)</option><option value="error">오류: 존재하지 않는 게시글(E10) → 오류 화면으로 바로 이동</option><option value="error-bad">오류: 잘못된 게시글 번호(E21) → 오류 화면으로 바로 이동</option><option value="error-server">오류: 서버 오류(E80) → 오류 화면으로 바로 이동</option><option value="expired">로그인 만료(E02·E04, 갱신 실패) → 로그인 화면으로 바로 이동</option></select></label>
+    <label>내가 좋아요를 눌렀는지<select data-proto-key="liked"><option value="no">누르지 않음</option><option value="yes">누름</option></select></label>
+    <label>요청 중<select data-proto-key="busy"><option value="none">없음</option><option value="like">좋아요</option><option value="comment">댓글 등록</option><option value="comment-delete">댓글 삭제</option><option value="post-delete">게시글 삭제</option></select></label>
+    <label>확인창<select data-proto-key="dialog"><option value="none">닫힘</option><option value="post-delete">게시글 삭제 확인</option><option value="comment-delete">댓글 삭제 확인</option><option value="post-gone">삭제된 게시글(좋아요·댓글 등록·게시글 삭제의 E10)</option></select></label>
+    <label>안내<select data-proto-key="msg"><option value="none">없음</option><option value="forbidden">삭제 권한 없음(E03)</option><option value="comment-input-error">댓글 입력 오류(E21)</option><option value="comment-not-found">댓글 삭제 실패(E10)</option></select></label>
+    <p class="proto-note">삭제 아이콘은 SUPER 회원이 본인이 작성한 게시글과 댓글을 볼 때만 보인다.</p>
+      </section>
+      <nav class="proto-section proto-screens" aria-label="화면 목록">
+        <strong>화면 목록</strong>
+        <ul>
+        <li><a href="SCR-AUTH-01.html">SCR-AUTH-01 로그인</a></li>
+        <li><a href="SCR-USER-01.html">SCR-USER-01 회원가입</a></li>
+        <li><a href="SCR-POST-01.html">SCR-POST-01 게시글 목록</a></li>
+        <li><a href="SCR-POST-02.html" aria-current="page">SCR-POST-02 게시글 상세</a></li>
+        <li><a href="SCR-POST-03.html">SCR-POST-03 게시글 작성</a></li>
+        <li><a href="SCR-COM-01.html">SCR-COM-01 오류</a></li>
+        </ul>
+      </nav>
+    </aside>
+    <button class="proto-open" type="button" data-when-sidebar="closed" data-set="sidebar=open">시안 조작 열기</button>
+
+    <!-- 실제 화면 -->
+    <div class="screen">
+  <header class="header">
+    <a class="logo" href="SCR-POST-01.html">Meerkatgram</a>
+    <div class="header-actions">
+      <a class="btn btn-small btn-outline" href="SCR-AUTH-01.html" data-when-role="guest">로그인</a>
+      <a class="btn btn-small" href="SCR-USER-01.html" data-when-role="guest">회원가입</a>
+      <a class="btn btn-small" href="SCR-POST-01.html" data-role-after="guest" data-when-role="member super">로그아웃</a>
+    </div>
+  </header>
+  <div class="user-bar" data-when-role="member super">
+    <div class="user-info">
+      <span class="avatar avatar-2" aria-hidden="true"></span>
+      <span class="user-nickname" data-when-role="member">미어캣</span>
+      <span class="user-nickname" data-when-role="super">수달</span>
+    </div>
+    <div class="user-bar-actions">
+      <a class="btn btn-icon" href="SCR-POST-01.html" aria-label="게시글 목록"><span class="icon icon-list"></span></a>
+      <a class="btn btn-icon" href="SCR-POST-03.html" aria-label="게시글 작성"><span class="icon icon-plus"></span></a>
+    </div>
+  </div>
+
+  <main class="page">
+    <!-- 접근 권한: 로그인한 사용자. 로그인하지 않았으면 로그인 화면으로 이동한다 -->
+    <div data-when-role="member super">
+      <p class="loading" data-when-state="loading">불러오는 중...</p>
+
+        <p class="notice notice-error" data-when-msg="forbidden">삭제할 권한이 없습니다.</p>
+
+      <article class="post-detail" data-when-state="normal empty">
+        <div class="post-image"><span class="img-placeholder">게시글 이미지</span></div>
+
+        <div class="post-body">
+          <div class="post-meta">
+            <div class="author-box">
+              <span class="avatar avatar-1" aria-hidden="true"></span>
+              <div>
+                <span class="post-author" data-when-own="no">여우</span>
+                <span class="post-author" data-when-own="yes" data-when-role="member">미어캣</span>
+                <span class="post-author" data-when-own="yes" data-when-role="super">수달</span>
+                <span class="post-date">2026-10-29 14:30</span>
+              </div>
+            </div>
+            <div class="post-actions">
+              <span class="like" data-when-liked="no">
+                <button class="btn btn-icon" type="button" aria-label="좋아요" data-disabled-busy="like"><span class="icon icon-heart-outline"></span></button>11
+              </span>
+              <span class="like like-on" data-when-liked="yes">
+                <button class="btn btn-icon" type="button" aria-label="좋아요 취소" data-disabled-busy="like"><span class="icon icon-heart"></span></button>12
+              </span>
+              <button class="btn btn-icon" type="button" aria-label="게시글 삭제" data-set="dialog=post-delete" data-when-role="super" data-when-own="yes" data-disabled-busy="post-delete"><span class="icon icon-trash"></span></button>
+            </div>
+          </div>
+
+          <p class="post-content">오늘 산책길에서 만난 친구예요.
+날씨가 좋아서 한참 구경했어요.</p>
+
+          <section class="comments">
+            <h3 class="comments-title">댓글</h3>
+            <div class="field">
+              <div class="comment-form">
+                <textarea class="textarea" placeholder="댓글을 입력하세요" aria-label="댓글 내용"></textarea>
+                <button class="btn btn-small" type="button" data-disabled-busy="comment">댓글 등록</button>
+              </div>
+              <p class="msg-error" data-when-msg="comment-input-error">댓글은 비어 있거나 허용 글자 수를 넘을 수 없습니다.</p>
+            </div>
+            <p class="msg-error" data-when-msg="comment-not-found">존재하지 않는 댓글입니다.</p>
+            <p class="empty" data-when-state="empty">댓글이 없습니다.</p>
+            <ul class="comment-list" data-when-state="normal">
+            <li class="comment">
+              <span class="avatar" aria-hidden="true"></span>
+              <div class="comment-body">
+                <span class="comment-author">미어캣</span><span class="comment-date">2026-10-29 14:35</span>
+                <p class="comment-text">귀여워요!</p>
+              </div>
+            </li>
+            <li class="comment">
+              <span class="avatar" aria-hidden="true"></span>
+              <div class="comment-body">
+                <span class="comment-author">수달</span><span class="comment-date">2026-10-29 15:02</span>
+                <p class="comment-text">멋진 사진이네요.
+또 올려 주세요.</p>
+              </div>
+              <button class="btn btn-icon" type="button" aria-label="댓글 삭제" data-set="dialog=comment-delete" data-when-role="super" data-disabled-busy="comment-delete"><span class="icon icon-trash"></span></button>
+            </li>
+            <li class="comment">
+              <span class="avatar" aria-hidden="true"></span>
+              <div class="comment-body">
+                <span class="comment-author">여우</span><span class="comment-date">2026-10-29 16:10</span>
+                <p class="comment-text">어디서 찍으셨나요?</p>
+              </div>
+            </li>
+            </ul>
+          </section>
+        </div>
+      </article>
+    </div>
+
+    <!-- 확인창: 창의 버튼으로만 닫는다 -->
+    <div class="dialog-backdrop" data-when-dialog="post-delete">
+      <div class="dialog" role="dialog" aria-modal="true">
+        <p class="dialog-text">삭제된 게시글은 되돌릴 수 없습니다. 정말 삭제하시겠습니까?</p>
+        <div class="dialog-actions">
+          <button class="btn btn-outline btn-small" type="button" data-set="dialog=none">취소</button>
+          <a class="btn btn-small" href="SCR-POST-01.html">삭제</a>
+        </div>
+      </div>
+    </div>
+    <div class="dialog-backdrop" data-when-dialog="post-gone">
+      <div class="dialog" role="dialog" aria-modal="true">
+        <p class="dialog-text">삭제된 게시글입니다.</p>
+        <div class="dialog-actions">
+          <a class="btn btn-small" href="SCR-POST-01.html">확인</a>
+        </div>
+      </div>
+    </div>
+    <div class="dialog-backdrop" data-when-dialog="comment-delete">
+      <div class="dialog" role="dialog" aria-modal="true">
+        <p class="dialog-text">삭제된 댓글은 되돌릴 수 없습니다. 정말 삭제하시겠습니까?</p>
+        <div class="dialog-actions">
+          <button class="btn btn-outline btn-small" type="button" data-set="dialog=none">취소</button>
+          <button class="btn btn-small" type="button" data-set="dialog=none">삭제</button>
+        </div>
+      </div>
+    </div>
+  </main>
+    </div>
+  </div>
+
+  <script src="prototype.js"></script>
+</body>
+</html>

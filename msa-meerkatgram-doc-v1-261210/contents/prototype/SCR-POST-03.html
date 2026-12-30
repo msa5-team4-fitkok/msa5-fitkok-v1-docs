@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="ko" data-redirect-expired="SCR-AUTH-01.html?msg=need-login&amp;role=guest" data-redirect-guest="SCR-AUTH-01.html?msg=need-login" data-redirect-error="SCR-COM-01.html?code=e80" data-role="member" data-state="normal" data-preview="no" data-msg="none" data-width="auto" data-sidebar="open">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>게시글 작성 - meerkatgram 시안</title>
+  <link rel="stylesheet" href="common.css">
+</head>
+<body>
+  <div class="proto-layout">
+    <!-- 시안 조작과 화면 목록: 설계 대상이 아니다 -->
+    <aside class="proto-sidebar">
+      <section class="proto-section">
+        <div class="proto-title"><strong>시안 조작</strong><span>(설계 대상 아님)</span><button type="button" data-set="sidebar=closed">접기</button></div>
+    <label>화면 폭<select data-proto-key="width"><option value="auto">자동(영역 전체)</option><option value="mobile">모바일 폭</option></select></label>
+    <label>로그인 상태<select data-proto-key="role"><option value="guest">로그인 안 함</option><option value="member">일반 회원</option><option value="super">SUPER 회원</option></select></label>
+    <label>화면 상태<select data-proto-key="state"><option value="normal">정상</option><option value="loading">요청 중(불러오는 중)</option><option value="error">오류: 서버 오류(E80) → 오류 화면으로 바로 이동</option><option value="expired">로그인 만료(E02·E04, 갱신 실패) → 로그인 화면으로 바로 이동</option></select></label>
+    <label>이미지 미리보기<select data-proto-key="preview"><option value="no">고르기 전</option><option value="yes">이미지를 고름</option></select></label>
+    <label>안내<select data-proto-key="msg"><option value="none">없음</option><option value="required">빈 입력 안내(내용과 이미지)</option><option value="content-error">내용 안내(빈 내용, 게시글 등록의 E21)</option><option value="image-error">이미지 안내(고르지 않음, 올리기의 E21·E23)</option><option value="write-failed">작성 실패 안내(E31)</option></select></label>
+    <p class="proto-note">내용 없음 상태는 해당 없음(입력 화면).</p>
+      </section>
+      <nav class="proto-section proto-screens" aria-label="화면 목록">
+        <strong>화면 목록</strong>
+        <ul>
+        <li><a href="SCR-AUTH-01.html">SCR-AUTH-01 로그인</a></li>
+        <li><a href="SCR-USER-01.html">SCR-USER-01 회원가입</a></li>
+        <li><a href="SCR-POST-01.html">SCR-POST-01 게시글 목록</a></li>
+        <li><a href="SCR-POST-02.html">SCR-POST-02 게시글 상세</a></li>
+        <li><a href="SCR-POST-03.html" aria-current="page">SCR-POST-03 게시글 작성</a></li>
+        <li><a href="SCR-COM-01.html">SCR-COM-01 오류</a></li>
+        </ul>
+      </nav>
+    </aside>
+    <button class="proto-open" type="button" data-when-sidebar="closed" data-set="sidebar=open">시안 조작 열기</button>
+
+    <!-- 실제 화면 -->
+    <div class="screen">
+  <header class="header">
+    <a class="logo" href="SCR-POST-01.html">Meerkatgram</a>
+    <div class="header-actions">
+      <a class="btn btn-small btn-outline" href="SCR-AUTH-01.html" data-when-role="guest">로그인</a>
+      <a class="btn btn-small" href="SCR-USER-01.html" data-when-role="guest">회원가입</a>
+      <a class="btn btn-small" href="SCR-POST-01.html" data-role-after="guest" data-when-role="member super">로그아웃</a>
+    </div>
+  </header>
+  <div class="user-bar" data-when-role="member super">
+    <div class="user-info">
+      <span class="avatar avatar-2" aria-hidden="true"></span>
+      <span class="user-nickname" data-when-role="member">미어캣</span>
+      <span class="user-nickname" data-when-role="super">수달</span>
+    </div>
+    <div class="user-bar-actions">
+      <a class="btn btn-icon" href="SCR-POST-01.html" aria-label="게시글 목록"><span class="icon icon-list"></span></a>
+      <a class="btn btn-icon" href="SCR-POST-03.html" aria-label="게시글 작성"><span class="icon icon-plus"></span></a>
+    </div>
+  </div>
+
+  <main class="page page-narrow">
+    <!-- 접근 권한: 로그인한 사용자. 로그인하지 않았으면 로그인 화면으로 이동한다 -->
+    <div class="stack" data-when-role="member super">
+      <p class="notice notice-error" data-when-msg="write-failed">작성에 실패했습니다. 잠시 후 다시 시도해 주세요.</p>
+
+      <form class="form" onsubmit="return false">
+        <div class="field">
+          <label class="field-label" for="content">게시글 내용</label>
+          <textarea class="textarea" id="content" placeholder="내용을 입력하세요"></textarea>
+          <p class="msg-error" data-when-msg="required content-error">내용은 비어 있거나 허용 글자 수를 넘을 수 없습니다.</p>
+        </div>
+        <div class="field">
+          <label class="field-label" for="image">게시글 이미지</label>
+          <input class="file-input" id="image" type="file" accept="image/*">
+          <p class="msg-error" data-when-msg="required image-error">허용하는 형식과 용량의 이미지를 1개 선택해 주세요.</p>
+        </div>
+        <div class="post-image" data-when-preview="yes"><span class="img-placeholder">이미지 미리보기</span></div>
+
+        <a class="btn btn-block" href="SCR-POST-02.html?own=yes" data-when-state="normal error">작성</a>
+        <button class="btn btn-block" type="button" disabled data-when-state="loading">작성 중...</button>
+      </form>
+    </div>
+  </main>
+    </div>
+  </div>
+
+  <script src="prototype.js"></script>
+</body>
+</html>

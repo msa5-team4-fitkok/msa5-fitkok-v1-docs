@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>5. 회원가입 · meerkatgram 교육 문서</title>
+<link rel="stylesheet" href="assets/highlight.css">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-base="">
+<header class="top">
+  <button type="button" class="menu" aria-controls="side" aria-expanded="false">목록</button>
+  <a class="brand" href="../index.html">meerkatgram <span>교육 문서</span></a>
+  <div class="search"><input type="search" id="q" placeholder="문서 검색 (예: 갱신, E21, POL-AUTH-05)" autocomplete="off"><div id="results" hidden></div></div>
+</header>
+<div class="layout">
+<nav class="side" id="side"><ul><li><a href="../index.html">시작 페이지</a></li></ul><p class="nav-title">교재</p><ul><li><a href="textbook-00-orientation.html">0. 오리엔테이션</a></li><li><a href="textbook-01-setup.html">1. 환경 준비와 실행</a></li><li><a href="textbook-02-backend-structure.html">2. 백엔드 구조와 공통 처리</a></li><li><a href="textbook-03-database-mybatis.html">3. 데이터베이스와 MyBatis</a></li><li><a href="textbook-04-image-upload.html">4. 이미지 올리기</a></li><li><a href="textbook-05-signup.html" class="current" aria-current="page">5. 회원가입</a></li><li><a href="textbook-06-login-token.html">6. 로그인과 토큰</a></li><li><a href="textbook-07-authorization.html">7. 인가</a></li><li><a href="textbook-08-post-comment-like.html">8. 게시글, 댓글, 좋아요</a></li><li><a href="textbook-09-frontend-structure.html">9. 클라이언트 구조</a></li><li><a href="textbook-10-frontend-auth.html">10. API 요청과 로그인 상태</a></li><li><a href="textbook-11-frontend-screens.html">11. 화면</a></li></ul><p class="nav-title">플로우차트</p><ul><li><a href="flowcharts.html">플로우차트 모음</a></li></ul><p class="nav-title">설계 문서</p><ul><li><a href="01-business-policy.html">정책서</a></li><li><a href="02-requirements-specification.html">요구사항 명세서</a></li><li><a href="03-architecture-design.html">아키텍처 설계서</a></li><li><a href="04-database-erd-design.html">ERD 설계서</a></li><li><a href="05-api-design.html">API 설계서</a></li><li><a href="06-screen-design.html">화면 설계서</a></li></ul><p class="nav-title">화면 시안</p><ul><li><a href="prototype/screens.html" target="_blank" rel="noopener">시안 열기</a></li></ul></nav>
+<main>
+<article class="doc book doc-05-signup"><p class="kind">교재</p><h1>5. 회원가입</h1><div class="added summary"><p class="added-tag">덧붙인 요약 · 기준은 아래 본문</p><ul>
+<li>가입은 &quot;프로필 이미지 올리기&quot; 다음에 &quot;계정 만들기&quot;를 요청한다</li>
+<li>비밀번호는 원문이 아니라 BCrypt 해시를 저장한다</li>
+<li>중복을 미리 확인해 알려 주고, <strong>마지막 방어선은 데이터베이스의 유일 제약</strong>이다</li>
+</ul>
+</div><p>관련 문서: <a class="ref" href="02-requirements-specification.html#FN-USER-001" title="프로필 이미지 올리기"><code>FN-USER-001</code></a>, <a class="ref" href="02-requirements-specification.html#FN-USER-002" title="계정 만들기"><code>FN-USER-002</code></a>, <a class="ref" href="05-api-design.html#API-USER-002" title="계정 만들기"><code>API-USER-002</code></a>, <a class="ref" href="01-business-policy.html#POL-USER-01" title="이메일 규칙"><code>POL-USER-01</code></a>~<code>03</code></p>
+<section class="part"><h2 id="1강-입력-검증">1강. 입력 검증</h2><div class="box goal" id="학습-목표"><p class="box-title">학습 목표</p><ul>
+<li>정규식 제약과 필드 사이의 제약을 선언할 수 있다</li>
+</ul>
+</div><h3 id="1-1-요청-dto">1-1. 요청 DTO</h3><div class="code"><div class="code-head"><span class="code-file"><span class="code-file-label">파일:</span> domain/user/request/RegistrationRequestDTO.java</span><button type="button" class="copy">복사</button></div><pre><code class="hljs">    <span class="hljs-meta">@Schema(description = &quot;닉네임&quot;, examples = &quot;test&quot;, nullable = false, requiredMode = Schema.RequiredMode.REQUIRED)</span>
+    <span class="hljs-meta">@NotBlank</span>
+    <span class="hljs-meta">@Pattern(regexp = &quot;^[0-9a-zA-Z가-힣_]{1,20}$&quot;)</span>
+    String nickname,</code></pre></div><ul>
+<li>형식 규칙은 <code>@Pattern</code>의 정규식으로 적는다. 값의 기준은 정책서다.</li>
+<li>이메일과 비밀번호의 정규식은 로그인 DTO와 클라이언트의 검증 파일에도 있다. <strong>규칙이 바뀌면 함께 고친다.</strong></li>
+</ul>
+<h3 id="1-2-두-필드를-함께-확인하기">1-2. 두 필드를 함께 확인하기</h3><p>&quot;비밀번호&quot;와 &quot;비밀번호 확인&quot;이 같은지는 필드 하나의 제약으로 확인할 수 없다.</p>
+<div class="code"><div class="code-head"><span class="code-file"><span class="code-file-label">파일:</span> domain/user/request/RegistrationRequestDTO.java</span><button type="button" class="copy">복사</button></div><pre><code class="hljs">    <span class="hljs-comment">// `@JsonIgnore`를 붙이면 요청의 `confirmPassword` 값까지 무시되므로 붙이지 않음</span>
+    <span class="hljs-meta">@AssertTrue</span>
+    <span class="hljs-keyword">public</span> <span class="hljs-type">boolean</span> <span class="hljs-title function_">isConfirmPassword</span><span class="hljs-params">()</span> {
+        <span class="hljs-keyword">if</span>(<span class="hljs-built_in">this</span>.password == <span class="hljs-literal">null</span> || <span class="hljs-built_in">this</span>.confirmPassword == <span class="hljs-literal">null</span>) {
+            <span class="hljs-keyword">return</span> <span class="hljs-literal">false</span>;
+        }
+        <span class="hljs-keyword">return</span> <span class="hljs-built_in">this</span>.password.equals(<span class="hljs-built_in">this</span>.confirmPassword);
+    }</code></pre></div><p><code>@AssertTrue</code>를 붙인 메서드가 <code>false</code>를 돌려주면 검증에 실패한다.</p>
+<ul>
+<li>메서드 이름은 <code>confirmPassword</code> 필드에 맞춰 <code>is</code> + <code>ConfirmPassword</code>로 짓는다.</li>
+<li><code>confirmPassword</code> 필드에는 <code>@NotBlank</code>를 두지 않는다. 두 값이 모두 빈 문자열이면 서로 같으므로 이 검사는 통과하고, <code>password</code>의 <code>@NotBlank</code>가 거부한다.</li>
+</ul>
+<div class="box recap" id="1강-정리"><p class="box-title">1강 정리</p><ul>
+<li>필드 하나의 규칙은 필드에, 여러 필드의 규칙은 <code>@AssertTrue</code> 메서드에 둔다</li>
+</ul>
+</div></section>
+<section class="part"><h2 id="2강-비로그인-전용">2강. 비로그인 전용</h2><div class="box goal" id="학습-목표-2"><p class="box-title">학습 목표</p><ul>
+<li>로그인한 상태의 요청을 거부하는 방법을 설명할 수 있다</li>
+</ul>
+</div><div class="code"><div class="code-head"><span class="code-file"><span class="code-file-label">파일:</span> domain/user/controller/UserController.java</span><button type="button" class="copy">복사</button></div><pre><code class="hljs">    <span class="hljs-keyword">public</span> <span class="hljs-type">ResponseEntity</span>&lt;GlobalResponseDTO&lt;Void&gt;&gt; <span class="hljs-title function_">registration</span><span class="hljs-params">(
+        <span class="hljs-meta">@Valid</span> <span class="hljs-meta">@RequestBody</span> RegistrationRequestDTO registrationRequestDTO,
+        Authentication authentication
+    )</span> {
+        <span class="hljs-comment">// 비로그인 상태에서만 가입 가능</span>
+        <span class="hljs-keyword">if</span>(authentication != <span class="hljs-literal">null</span>) {
+            <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">BusinessException</span>(CustomErrorCode.ALREADY_LOGGED_IN_ERROR, <span class="hljs-string">&quot;회원가입 실패: 이미 로그인 상태&quot;</span>);
+        }
+
+        userService.registration(registrationRequestDTO);
+        <span class="hljs-keyword">return</span> ResponseEntity.ok(GlobalResponseDTO.success());
+    }</code></pre></div><p>유효한 액세스 토큰이 오면 <code>authentication</code>이 채워지고, <code>E05</code>로 거부한다. 토큰이 없으면 <code>null</code>이다. 토큰이 <code>authentication</code>이 되는 과정은 7장에서 다룬다.</p>
+</section>
+<section class="part"><h2 id="3강-비밀번호-저장">3강. 비밀번호 저장</h2><div class="box goal" id="학습-목표-3"><p class="box-title">학습 목표</p><ul>
+<li>비밀번호를 원문으로 저장하지 않는 이유와 방법을 설명할 수 있다</li>
+</ul>
+</div><div class="code"><div class="code-head"><span class="code-file"><span class="code-file-label">파일:</span> global/security/config/PasswordEncoderConfiguration.java</span><button type="button" class="copy">복사</button></div><pre><code class="hljs"><span class="hljs-meta">@Configuration</span>
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">PasswordEncoderConfiguration</span> {
+    <span class="hljs-meta">@Bean</span>
+    <span class="hljs-keyword">public</span> <span class="hljs-type">PasswordEncoder</span> <span class="hljs-title function_">passwordEncoder</span><span class="hljs-params">()</span> {
+        <span class="hljs-keyword">return</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">BCryptPasswordEncoder</span>();
+    }
+}</code></pre></div><div class="table-wrap"><table><thead><tr><th>처리</th><th>메서드</th></tr></thead><tbody><tr><td>가입할 때</td><td><code>passwordEncoder.encode(원문)</code> → 해시를 저장</td></tr><tr><td>로그인할 때</td><td><code>passwordEncoder.matches(원문, 해시)</code> → 같은지 확인</td></tr></tbody></table></div><ul>
+<li>해시는 <strong>원문으로 되돌릴 수 없다.</strong> 데이터베이스가 유출돼도 원문이 바로 드러나지 않는다.</li>
+<li>BCrypt는 해시마다 임의의 값(salt)을 섞는다. 같은 비밀번호도 저장한 값이 서로 다르다. 그래서 문자열 비교가 아니라 <code>matches</code>를 쓴다.</li>
+</ul>
+<aside class="callout note"><p>샘플 데이터의 <code>password</code> 컬럼을 SQL 도구로 확인해 본다. 두 샘플 계정은 비밀번호가 같지만 값이 다르다.</p>
+</aside></section>
+<section class="part"><h2 id="4강-중복-확인과-동시-가입">4강. 중복 확인과 동시 가입</h2><div class="box goal" id="학습-목표-4"><p class="box-title">학습 목표</p><ul>
+<li>&quot;확인 후 저장&quot;만으로 중복을 막을 수 없는 이유와 유일 제약의 역할을 설명할 수 있다</li>
+</ul>
+</div><h3 id="4-1-가입-서비스">4-1. 가입 서비스</h3><div class="added"><p class="added-tag">이해를 돕는 덧붙임</p><p>계정 만들기 요청이 거치는 확인의 흐름이다. 앞의 확인에서 걸리면 붉은 상자의 코드로 바로 응답한다.</p>
+<figure class="diagram"><pre class="mermaid">%% flow: 백엔드 | 가입 서비스의 확인 순서 | 앞의 확인에서 걸리면 오른쪽의 코드로 바로 응답하고, 모두 통과해야 저장한다.
+flowchart TD
+  S([&quot;POST /api/users/registration&quot;]) --&gt; T{&quot;액세스 토큰이 올바른가?&lt;br/&gt;(헤더가 있을 때)&quot;}
+  T --&gt;|아니오| E4[&quot;E04&quot;]
+  T --&gt;|예| A{&quot;입력 값의 형식이 맞는가?&lt;br/&gt;(이메일, 비밀번호, 비밀번호 확인,&lt;br/&gt;닉네임, 프로필)&quot;}
+  A --&gt;|아니오| E21[&quot;E21&quot;]
+  A --&gt;|예| B{&quot;로그인하지 않은 상태인가?&quot;}
+  B --&gt;|아니오| E5[&quot;E05&quot;]
+  B --&gt;|예| C{&quot;같은 이메일의 회원이 있는가?&lt;br/&gt;(삭제 표시된 회원 포함)&quot;}
+  C --&gt;|예| E11[&quot;E11&quot;]
+  C --&gt;|아니오| D{&quot;같은 닉네임의 회원이 있는가?&lt;br/&gt;(삭제 표시된 회원 포함)&quot;}
+  D --&gt;|예| E12[&quot;E12&quot;]
+  D --&gt;|아니오| F{&quot;프로필 이미지 주소가&lt;br/&gt;가입 이미지 경로 바로 아래의&lt;br/&gt;파일 이름인가?&quot;}
+  F --&gt;|아니오| E21
+  F --&gt;|예| G{&quot;MinIO에 그 파일이 있는가?&quot;}
+  G --&gt;|&quot;없음&quot;| E21
+  G --&gt;|&quot;확인하지 못함&quot;| E31[&quot;E31&quot;]
+  G --&gt;|있음| H[&quot;비밀번호를 해시해서&lt;br/&gt;회원을 저장&quot;]
+  H --&gt; I{&quot;저장했는가?&quot;}
+  I --&gt;|&quot;아니오&lt;br/&gt;(동시 가입으로 유일 제약 위반)&quot;| E80[&quot;E80&quot;]
+  I --&gt;|예| OK([&quot;성공 응답&quot;])
+  classDef err fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
+  class E4,E21,E5,E11,E12,E31,E80 err</pre></figure></div><div class="code"><div class="code-head"><span class="code-file"><span class="code-file-label">파일:</span> domain/user/service/UserService.java</span><button type="button" class="copy">복사</button></div><pre><code class="hljs">        <span class="hljs-comment">// 프로필 이미지 체크</span>
+        minioManager.validateImageExistsInMinio(registrationRequestDTO.profile(), minioProperties.minioProfilePath());
+
+        <span class="hljs-type">User</span> <span class="hljs-variable">user</span> <span class="hljs-operator">=</span> User.create(
+            registrationRequestDTO.email(),
+            passwordEncoder.encode(registrationRequestDTO.password()),
+            registrationRequestDTO.nickname(),
+            registrationRequestDTO.profile()
+        );
+
+        userMapper.insert(user);</code></pre></div><p>이 코드 앞에서 이메일, 닉네임 순서로 중복을 확인한다. 중복 확인에는 <strong>삭제 표시된 행까지 보는</strong> 전용 조회를 쓴다. 유일 제약은 삭제 표시와 관계없이 적용되기 때문이다.</p>
+<p><code>User.create</code>는 역할을 받지 않는다. <strong>가입으로는 일반 회원(<code>NORMAL</code>)만 만들 수 있다</strong>(<a class="ref" href="01-business-policy.html#POL-AUTH-03" title="SUPER 권한 부여"><code>POL-AUTH-03</code></a>).</p>
+<h3 id="4-2-동시에-가입하면">4-2. 동시에 가입하면</h3><div class="code"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy">복사</button></div><pre><code class="hljs">요청 A: 이메일 확인 → 없음 ──────────────── 저장 (성공)
+요청 B:      이메일 확인 → 없음 ──────────────── 저장 (유일 제약 위반)</code></pre></div><p>두 요청이 모두 &quot;없음&quot;을 확인한 뒤 저장할 수 있다. 마지막 방어선은 <strong>데이터베이스의 유일 제약</strong>(<code>uk_users_email</code>, <code>uk_users_nickname</code>)이다.</p>
+<ul>
+<li>늦게 저장한 요청은 제약을 위반해 <code>E80</code>(데이터베이스 오류)으로 응답한다. 같은 이메일이나 닉네임의 회원이 둘 생기지는 않는다.</li>
+<li>같은 값으로 거의 동시에 가입할 때만 생기는 드문 경우라서, 이 경우를 위한 별도 안내는 만들지 않았다.</li>
+<li>화면은 <code>E11</code>이면 이메일 칸, <code>E12</code>면 닉네임 칸 아래에 안내를 보여 준다. 응답의 <code>payload</code>는 <code>null</code>이다.</li>
+</ul>
+<h3 id="4-3-생성한-값-저장">4-3. 생성한 값 저장</h3><div class="code"><div class="code-head"><span class="code-file"><span class="code-file-label">파일:</span> src/main/resources/mappers/UserMapper.xml</span><button type="button" class="copy">복사</button></div><pre><code class="hljs">    <span class="hljs-tag">&lt;<span class="hljs-name">insert</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;insert&quot;</span> <span class="hljs-attr">parameterType</span>=<span class="hljs-string">&quot;com.meerkatgram.v1.domain.user.entity.User&quot;</span> <span class="hljs-attr">useGeneratedKeys</span>=<span class="hljs-string">&quot;true&quot;</span> <span class="hljs-attr">keyProperty</span>=<span class="hljs-string">&quot;id&quot;</span>&gt;</span>
+        INSERT INTO users (email, password, nickname, provider, role, profile, is_withdraw, created_at, updated_at)
+        VALUES (#{email}, #{password}, #{nickname}, #{provider}, #{role}, #{profile}, #{isWithdraw}, NOW(), NOW())
+    <span class="hljs-tag">&lt;/<span class="hljs-name">insert</span>&gt;</span></code></pre></div><p><code>role</code>은 Java의 <code>enum</code>이다. MyBatis의 기본 설정은 <code>enum</code>을 <strong>이름 문자열</strong>(<code>NORMAL</code>)로 저장하고 읽는다.</p>
+<div class="box recap" id="4강-정리"><p class="box-title">4강 정리</p><ul>
+<li>중복 확인은 알맞은 안내를 위한 것이고, 중복을 실제로 막는 것은 유일 제약이다</li>
+</ul>
+</div></section>
+<section class="part"><h2 id="확인하기">확인하기</h2><ol class="checklist" start="1"><li><input type="checkbox" data-check="05-signup:1" aria-label="확인함"><div>화면에서 새 계정으로 가입하면 로그인 화면에 &quot;가입이 완료되었습니다. 로그인해 주세요.&quot;가 보인다.</div></li><li><input type="checkbox" data-check="05-signup:2" aria-label="확인함"><div>같은 이메일로 다시 가입하면 이메일 칸 아래에 &quot;이미 사용 중인 이메일입니다.&quot;가 보인다. 대문자를 섞은 이메일도 같은 결과다.</div></li><li><input type="checkbox" data-check="05-signup:3" aria-label="확인함"><div>닉네임은 대소문자를 바꾸면 다른 닉네임으로 가입된다.</div></li><li><input type="checkbox" data-check="05-signup:4" aria-label="확인함"><div>데이터베이스에서 새 회원의 <code>password</code>와 <code>role</code>을 확인한다.</div></li></ol><p>API로 비밀번호 확인이 다른 요청을 보낸다. <code>&lt;이미지 주소&gt;</code>는 4장에서 받은 프로필 이미지의 <code>fileUri</code>다.</p>
+<div class="code"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy">복사</button></div><pre><code class="hljs">curl -i -X POST <span class="hljs-string">&quot;http://localhost:8080/api/users/registration&quot;</span> -H <span class="hljs-string">&quot;Content-Type: application/json&quot;</span> -d <span class="hljs-string">&#x27;{&quot;email&quot;:&quot;new3@test.com&quot;,&quot;password&quot;:&quot;qwer1234&quot;,&quot;confirmPassword&quot;:&quot;qwer12345&quot;,&quot;nickname&quot;:&quot;newbie3&quot;,&quot;profile&quot;:&quot;&lt;이미지 주소&gt;&quot;}&#x27;</span></code></pre></div><p>→ <code>400</code>, <code>E21</code></p>
+<div class="code"><div class="code-head"><span class="code-lang">json</span><button type="button" class="copy">복사</button></div><pre><code class="hljs"><span class="hljs-punctuation">{</span><span class="hljs-attr">&quot;code&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-string">&quot;E21&quot;</span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;message&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-string">&quot;INVALID_PARAMETER_ERROR&quot;</span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;payload&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-literal"><span class="hljs-keyword">null</span></span><span class="hljs-punctuation">}</span></code></pre></div></section>
+<section class="part"><h2 id="이-챕터에서-본-것">이 챕터에서 본 것</h2><div class="table-wrap"><table><thead><tr><th>항목</th><th>위치</th></tr></thead><tbody><tr><td>요청 검증</td><td><code>domain/user/request</code></td></tr><tr><td>비로그인 확인</td><td><code>domain/user/controller</code></td></tr><tr><td>중복 확인, 해시, 저장</td><td><code>domain/user/service</code></td></tr></tbody></table></div><p>다음: <a href="textbook-06-login-token.html">로그인과 토큰</a></p>
+</section></article><nav class="pager"><a class="prev" href="textbook-04-image-upload.html"><span>이전</span>4. 이미지 올리기</a><a class="next" href="textbook-06-login-token.html"><span>다음</span>6. 로그인과 토큰</a></nav>
+</main>
+<nav class="toc" aria-label="이 문서의 목차"><p class="nav-title">이 문서의 목차</p><ul><li class="d2"><a href="#1강-입력-검증">1강. 입력 검증</a></li><li class="d3"><a href="#1-1-요청-dto">1-1. 요청 DTO</a></li><li class="d3"><a href="#1-2-두-필드를-함께-확인하기">1-2. 두 필드를 함께 확인하기</a></li><li class="d2"><a href="#2강-비로그인-전용">2강. 비로그인 전용</a></li><li class="d2"><a href="#3강-비밀번호-저장">3강. 비밀번호 저장</a></li><li class="d2"><a href="#4강-중복-확인과-동시-가입">4강. 중복 확인과 동시 가입</a></li><li class="d3"><a href="#4-1-가입-서비스">4-1. 가입 서비스</a></li><li class="d3"><a href="#4-2-동시에-가입하면">4-2. 동시에 가입하면</a></li><li class="d3"><a href="#4-3-생성한-값-저장">4-3. 생성한 값 저장</a></li><li class="d2"><a href="#확인하기">확인하기</a></li><li class="d2"><a href="#이-챕터에서-본-것">이 챕터에서 본 것</a></li></ul></nav>
+</div>
+<script src="assets/mermaid.min.js"></script>
+<script src="assets/search-index.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

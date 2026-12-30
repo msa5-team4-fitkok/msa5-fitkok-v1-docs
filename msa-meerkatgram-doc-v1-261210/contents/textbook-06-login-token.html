@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>6. 로그인과 토큰 · meerkatgram 교육 문서</title>
+<link rel="stylesheet" href="assets/highlight.css">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-base="">
+<header class="top">
+  <button type="button" class="menu" aria-controls="side" aria-expanded="false">목록</button>
+  <a class="brand" href="../index.html">meerkatgram <span>교육 문서</span></a>
+  <div class="search"><input type="search" id="q" placeholder="문서 검색 (예: 갱신, E21, POL-AUTH-05)" autocomplete="off"><div id="results" hidden></div></div>
+</header>
+<div class="layout">
+<nav class="side" id="side"><ul><li><a href="../index.html">시작 페이지</a></li></ul><p class="nav-title">교재</p><ul><li><a href="textbook-00-orientation.html">0. 오리엔테이션</a></li><li><a href="textbook-01-setup.html">1. 환경 준비와 실행</a></li><li><a href="textbook-02-backend-structure.html">2. 백엔드 구조와 공통 처리</a></li><li><a href="textbook-03-database-mybatis.html">3. 데이터베이스와 MyBatis</a></li><li><a href="textbook-04-image-upload.html">4. 이미지 올리기</a></li><li><a href="textbook-05-signup.html">5. 회원가입</a></li><li><a href="textbook-06-login-token.html" class="current" aria-current="page">6. 로그인과 토큰</a></li><li><a href="textbook-07-authorization.html">7. 인가</a></li><li><a href="textbook-08-post-comment-like.html">8. 게시글, 댓글, 좋아요</a></li><li><a href="textbook-09-frontend-structure.html">9. 클라이언트 구조</a></li><li><a href="textbook-10-frontend-auth.html">10. API 요청과 로그인 상태</a></li><li><a href="textbook-11-frontend-screens.html">11. 화면</a></li></ul><p class="nav-title">플로우차트</p><ul><li><a href="flowcharts.html">플로우차트 모음</a></li></ul><p class="nav-title">설계 문서</p><ul><li><a href="01-business-policy.html">정책서</a></li><li><a href="02-requirements-specification.html">요구사항 명세서</a></li><li><a href="03-architecture-design.html">아키텍처 설계서</a></li><li><a href="04-database-erd-design.html">ERD 설계서</a></li><li><a href="05-api-design.html">API 설계서</a></li><li><a href="06-screen-design.html">화면 설계서</a></li></ul><p class="nav-title">화면 시안</p><ul><li><a href="prototype/screens.html" target="_blank" rel="noopener">시안 열기</a></li></ul></nav>
+<main>
+<article class="doc book doc-06-login-token"><p class="kind">교재</p><h1>6. 로그인과 토큰</h1><div class="added summary"><p class="added-tag">덧붙인 요약 · 기준은 아래 본문</p><ul>
+<li><strong>액세스 토큰</strong>(30분)은 API 요청의 사용자 확인에, <strong>리프레시 토큰</strong>(7일)은 새 토큰 받기에 쓴다</li>
+<li>액세스 토큰은 응답 본문으로, 리프레시 토큰은 <code>HttpOnly</code> 쿠키로 보낸다</li>
+<li>리프레시 토큰은 데이터베이스에도 저장한다. 저장한 값과 같아야 갱신할 수 있다</li>
+<li>갱신하면 리프레시 토큰도 새 값으로 바뀐다</li>
+</ul>
+</div><p>관련 문서: <a class="ref" href="02-requirements-specification.html#FN-AUTH-001" title="이메일 로그인"><code>FN-AUTH-001</code></a>~<code>003</code>, <a class="ref" href="05-api-design.html#API-AUTH-001" title="로그인"><code>API-AUTH-001</code></a>~<code>003</code>, <a class="ref" href="01-business-policy.html#POL-AUTH-04" title="로그인 방식"><code>POL-AUTH-04</code></a>~<code>06</code>, <a class="ref" href="03-architecture-design.html#DEC-ARCH-03" title="서버에 로그인 세션을 두지 않고, 로그인이 필요한 요청은 액세스 토큰으로 사용자를 확인한다"><code>DEC-ARCH-03</code></a>~<code>05</code></p>
+<section class="part"><h2 id="1강-두-개의-토큰">1강. 두 개의 토큰</h2><div class="box goal" id="학습-목표"><p class="box-title">학습 목표</p><ul>
+<li>액세스 토큰과 리프레시 토큰의 역할과 보관 위치를 설명할 수 있다</li>
+</ul>
+</div><h3 id="1-1-왜-토큰인가">1-1. 왜 토큰인가</h3><p>HTTP 요청은 서로 독립이다. 서버가 &quot;이 요청이 누구의 것인지&quot; 알려면 요청마다 증거가 필요하다. 이 서비스는 서버에 로그인 세션을 두지 않고 <strong>서명한 토큰(JWT)</strong>으로 확인한다.</p>
+<div class="table-wrap"><table><thead><tr><th>구분</th><th>액세스 토큰</th><th>리프레시 토큰</th></tr></thead><tbody><tr><td>용도</td><td>API 요청의 사용자 확인</td><td>새 토큰 받기</td></tr><tr><td>유효 시간</td><td>30분</td><td>7일</td></tr><tr><td>전달</td><td>응답 본문 → 요청의 <code>Authorization</code> 헤더</td><td><code>HttpOnly</code> 쿠키</td></tr><tr><td>화면의 보관</td><td>메모리</td><td>브라우저 쿠키 (스크립트가 읽을 수 없음)</td></tr><tr><td>서버의 보관</td><td>없음</td><td>회원 테이블의 <code>refresh_token</code></td></tr></tbody></table></div><aside class="callout tip"><p>쉽게 말하면: 액세스 토큰은 하루짜리 방문증, 리프레시 토큰은 방문증을 다시 발급받는 신분증이다. 방문증은 자주 보여 주니 짧게 만들고, 신분증은 재발급 창구에서만 꺼낸다.</p>
+</aside><h3 id="1-2-jwt의-모양">1-2. JWT의 모양</h3><p><code>헤더.내용.서명</code> 세 부분을 점으로 잇는다. 헤더와 내용은 <strong>Base64URL로 인코딩했을 뿐 암호화하지 않았다.</strong> 누구나 읽을 수 있으므로 비밀값을 담지 않는다. 서명이 있어 <strong>내용을 바꾸면 검증에 실패</strong>한다.</p>
+<p>이 서비스의 액세스 토큰에 담긴 내용의 예:</p>
+<div class="code"><div class="code-head"><span class="code-lang">json</span><button type="button" class="copy">복사</button></div><pre><code class="hljs"><span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">&quot;jti&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;90366218-e948-400d-8dab-b2f7243166eb&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;sub&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;1&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;iss&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;meerkat@meerkat.kr&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;iat&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1796053818</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;exp&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1796055618</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;role&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;SUPER&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;tokenType&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;ACCESS&quot;</span>
+<span class="hljs-punctuation">}</span></code></pre></div><div class="table-wrap"><table><thead><tr><th>항목</th><th>뜻</th></tr></thead><tbody><tr><td><code>jti</code></td><td>토큰의 고유 번호. 같은 초에 발급해도 토큰이 서로 다르다</td></tr><tr><td><code>sub</code></td><td>회원 번호</td></tr><tr><td><code>iss</code></td><td>발급자</td></tr><tr><td><code>iat</code>, <code>exp</code></td><td>발급 시각, 만료 시각 (초)</td></tr><tr><td><code>role</code></td><td>역할</td></tr><tr><td><code>tokenType</code></td><td>용도 (<code>ACCESS</code> 또는 <code>REFRESH</code>)</td></tr></tbody></table></div><div class="box recap" id="1강-정리"><p class="box-title">1강 정리</p><ul>
+<li>액세스 토큰은 짧게, 리프레시 토큰은 서버가 거부할 수 있게 저장한다</li>
+<li>JWT의 내용은 누구나 읽을 수 있다</li>
+</ul>
+</div></section>
+<section class="part"><h2 id="2강-토큰-발급과-검증">2강. 토큰 발급과 검증</h2><div class="box goal" id="학습-목표-2"><p class="box-title">학습 목표</p><ul>
+<li>토큰에 담는 값과 검증에서 확인하는 것을 설명할 수 있다</li>
+</ul>
+</div><h3 id="2-1-발급">2-1. 발급</h3><div class="code"><div class="code-head"><span class="code-file"><span class="code-file-label">파일:</span> global/security/jwt/JwtProvider.java</span><button type="button" class="copy">복사</button></div><pre><code class="hljs">        <span class="hljs-keyword">return</span> Jwts.builder()
+            .header() <span class="hljs-comment">// 헤더를 셋팅하겠다.</span>
+            .type(jwtProperties.type()) <span class="hljs-comment">// 토큰 유형</span>
+            .and()
+            .id(UUID.randomUUID().toString()) <span class="hljs-comment">// jti 셋팅 (같은 초에 발급해도 토큰마다 다른 값)</span>
+            .subject(String.valueOf(userId)) <span class="hljs-comment">// sub 셋팅</span>
+            .issuer(jwtProperties.issuer()) <span class="hljs-comment">// 토큰 발급자 셋팅</span>
+            .issuedAt(now) <span class="hljs-comment">// 토급 발급시간 설정</span>
+            .expiration(<span class="hljs-keyword">new</span> <span class="hljs-title class_">Date</span>(now.getTime() + expiry)) <span class="hljs-comment">// 토큰 만료 시간 설정</span>
+            .claim(<span class="hljs-string">&quot;role&quot;</span>, role) <span class="hljs-comment">// Private Claim 설정</span>
+            .claim(TOKEN_TYPE_CLAIM, tokenType) <span class="hljs-comment">// 토큰 용도 설정</span>
+            .signWith(secretKey) <span class="hljs-comment">// 시그니쳐 작성</span>
+            .compact();</code></pre></div><ul>
+<li>액세스 토큰과 리프레시 토큰은 <strong>유효 시간과 용도만 다르다.</strong></li>
+<li>서명 키는 <code>JWT_SECRET</code>을 Base64로 디코딩해 만든다. 서명 알고리즘은 라이브러리가 키의 길이에 맞춰 정한다.</li>
+</ul>
+<h3 id="2-2-검증">2-2. 검증</h3><div class="code"><div class="code-head"><span class="code-file"><span class="code-file-label">파일:</span> global/security/jwt/JwtProvider.java</span><button type="button" class="copy">복사</button></div><pre><code class="hljs">            <span class="hljs-type">Claims</span> <span class="hljs-variable">claims</span> <span class="hljs-operator">=</span> Jwts.parser()
+                .verifyWith(<span class="hljs-built_in">this</span>.secretKey)
+                .build()
+                .parseSignedClaims(token)
+                .getPayload()
+                ;
+
+            <span class="hljs-comment">// 토큰 용도 확인</span>
+            <span class="hljs-keyword">if</span>(!expectedType.name().equals(claims.get(TOKEN_TYPE_CLAIM, String.class))) {
+                <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">BusinessException</span>(CustomErrorCode.INVALID_TOKEN_ERROR, <span class="hljs-string">&quot;토큰 종류가 맞지 않습니다.&quot;</span>);
+            }</code></pre></div><ul>
+<li><code>parseSignedClaims</code>가 <strong>서명과 만료</strong>를 확인한다.</li>
+<li>이어서 <strong>용도</strong>를 확인한다. 확인하지 않으면 유효 시간이 긴 리프레시 토큰을 액세스 토큰처럼 쓸 수 있다.</li>
+<li>실패의 이유가 무엇이든 응답은 <code>E04</code>다. 이유는 로그에만 남긴다.</li>
+</ul>
+<div class="box recap" id="2강-정리"><p class="box-title">2강 정리</p><ul>
+<li>서명, 만료, 용도를 모두 확인한다</li>
+</ul>
+</div></section>
+<section class="part"><h2 id="3강-로그인">3강. 로그인</h2><div class="box goal" id="학습-목표-3"><p class="box-title">학습 목표</p><ul>
+<li>로그인 처리의 단계를 설명할 수 있다</li>
+<li>로그인 실패의 이유를 구분해 알리지 않는 이유를 설명할 수 있다</li>
+</ul>
+</div><h3 id="3-1-서비스">3-1. 서비스</h3><div class="added"><p class="added-tag">이해를 돕는 덧붙임</p><figure class="diagram"><pre class="mermaid">sequenceDiagram
+  participant B as 화면
+  participant S as API 서버
+  participant D as 데이터베이스
+  B-&gt;&gt;S: 이메일, 비밀번호
+  S-&gt;&gt;D: 계정 조회
+  S-&gt;&gt;S: 비밀번호 확인, 토큰 2개 발급
+  S-&gt;&gt;D: 리프레시 토큰 저장
+  S--&gt;&gt;B: 본문에 액세스 토큰, 쿠키에 리프레시 토큰</pre></figure><figure class="diagram"><pre class="mermaid">%% flow: 백엔드 | 로그인 처리 (AuthService.login) | 어느 단계에서 실패해도 응답은 같은 E01이다. 가입된 이메일인지 알려 주지 않기 위해서다.
+flowchart TD
+  S([&quot;POST /api/auth/login&quot;]) --&gt; V{&quot;이메일과 비밀번호의&lt;br/&gt;형식이 맞는가?&quot;}
+  V --&gt;|아니오| E21[&quot;E21&quot;]
+  V --&gt;|예| A{&quot;이메일로 찾은&lt;br/&gt;회원이 있는가?&quot;}
+  A --&gt;|아니오| E[&quot;E01&quot;]
+  A --&gt;|예| B{&quot;이용할 수 있는&lt;br/&gt;계정인가?&quot;}
+  B --&gt;|아니오| E
+  B --&gt;|예| C{&quot;비밀번호가 맞는가?&quot;}
+  C --&gt;|아니오| E
+  C --&gt;|예| D[&quot;액세스 토큰, 리프레시 토큰 발급&quot;]
+  D --&gt; F[&quot;리프레시 토큰을 데이터베이스에 저장&lt;br/&gt;(이전 값은 덮어씀)&quot;]
+  F --&gt; OK([&quot;본문에 액세스 토큰, 쿠키에 리프레시 토큰&quot;])
+  classDef err fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
+  class E,E21 err</pre></figure></div><div class="code"><div class="code-head"><span class="code-file"><span class="code-file-label">파일:</span> domain/auth/service/AuthService.java</span><button type="button" class="copy">복사</button></div><pre><code class="hljs">    <span class="hljs-meta">@Transactional(rollbackFor = Exception.class)</span>
+    <span class="hljs-keyword">public</span> <span class="hljs-type">AuthResponseDTO</span> <span class="hljs-title function_">login</span><span class="hljs-params">(LoginRequestDTO loginRequestDTO)</span> {
+        <span class="hljs-comment">// 유저 정보를 획득 &amp; 유저 가입 여부를 체크</span>
+        <span class="hljs-type">User</span> <span class="hljs-variable">user</span> <span class="hljs-operator">=</span> userMapper.findByEmail(loginRequestDTO.email())
+            .orElseThrow(() -&gt; <span class="hljs-keyword">new</span> <span class="hljs-title class_">BusinessException</span>(CustomErrorCode.LOGIN_FAILED_ERROR, <span class="hljs-string">&quot;아이디와 비밀번호를 확인해주세요.&quot;</span>));
+        <span class="hljs-comment">// ...</span>
+        <span class="hljs-comment">// 비밀번호 체크</span>
+        <span class="hljs-keyword">if</span>(!passwordEncoder.matches(loginRequestDTO.password(), user.getPassword())) {
+            <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">BusinessException</span>(CustomErrorCode.LOGIN_FAILED_ERROR, <span class="hljs-string">&quot;아이디와 비밀번호를 확인해주세요.&quot;</span>);
+        }
+
+        <span class="hljs-type">AuthResponseDTO</span> <span class="hljs-variable">authResponseDTO</span> <span class="hljs-operator">=</span> <span class="hljs-built_in">this</span>.generateAuthentication(user);
+
+        <span class="hljs-comment">// 리프래시토큰 DB 저장 처리</span>
+        userMapper.updateRefreshToken(user.getId(), authResponseDTO.refreshToken());
+
+        <span class="hljs-keyword">return</span> authResponseDTO;
+    }</code></pre></div><ul>
+<li>이메일이 없는 경우와 비밀번호가 틀린 경우는 <strong>같은 <code>E01</code></strong>이다(<a class="ref" href="01-business-policy.html#POL-AUTH-04" title="로그인 방식"><code>POL-AUTH-04</code></a>). 구분해 알려 주면 어떤 이메일이 가입돼 있는지 알아낼 수 있다.</li>
+<li>리프레시 토큰을 저장하는 컬럼은 회원마다 1개다. 다시 로그인하면 <strong>새 값으로 덮어쓰므로</strong> 먼저 로그인한 곳은 더 이상 갱신할 수 없다(<a class="ref" href="01-business-policy.html#POL-AUTH-06" title="동시 로그인"><code>POL-AUTH-06</code></a>).</li>
+</ul>
+<h3 id="3-2-컨트롤러와-응답">3-2. 컨트롤러와 응답</h3><div class="code"><div class="code-head"><span class="code-file"><span class="code-file-label">파일:</span> domain/auth/controller/AuthController.java</span><button type="button" class="copy">복사</button></div><pre><code class="hljs">        <span class="hljs-type">AuthResponseDTO</span> <span class="hljs-variable">result</span> <span class="hljs-operator">=</span> authService.login(loginRequestDTO);
+
+        cookieManager.setRefreshToken(response, result.refreshToken());
+
+        <span class="hljs-keyword">return</span> ResponseEntity.ok(GlobalResponseDTO.success(result));</code></pre></div><div class="code"><div class="code-head"><span class="code-file"><span class="code-file-label">파일:</span> domain/auth/response/AuthResponseDTO.java</span><button type="button" class="copy">복사</button></div><pre><code class="hljs"><span class="hljs-keyword">public</span> <span class="hljs-keyword">record</span> <span class="hljs-title class_">AuthResponseDTO</span><span class="hljs-params">(
+   UserResponseDTO user,
+   String accessToken,
+   @JsonIgnore
+   String refreshToken
+)</span> {</code></pre></div><p><code>refreshToken</code>은 <code>@JsonIgnore</code>라서 <strong>응답 본문에 나가지 않는다.</strong> 컨트롤러가 꺼내 쿠키에만 담는다.</p>
+<h3 id="3-3-쿠키">3-3. 쿠키</h3><div class="code"><div class="code-head"><span class="code-file"><span class="code-file-label">파일:</span> global/cookie/CookieManager.java</span><button type="button" class="copy">복사</button></div><pre><code class="hljs">    <span class="hljs-keyword">private</span> <span class="hljs-type">void</span> <span class="hljs-title function_">addCookie</span><span class="hljs-params">(HttpServletResponse response, String value, <span class="hljs-type">int</span> maxAge)</span> {
+        <span class="hljs-type">Cookie</span> <span class="hljs-variable">cookie</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Cookie</span>(cookieProperties.refreshTokenName(), value); <span class="hljs-comment">// 해당 이름과 값으로 쿠키 인스턴스 생성</span>
+        cookie.setPath(SecurityPaths.REISSUE_TOKEN); <span class="hljs-comment">// 재발급 요청에서만 쿠키를 보내도록 path 설정</span>
+        cookie.setMaxAge(maxAge); <span class="hljs-comment">// 쿠키 유효 시간 설정</span>
+        cookie.setHttpOnly(<span class="hljs-literal">true</span>); <span class="hljs-comment">// HTTPOnly 설정 (XSS 공격 방지)</span>
+        cookie.setSecure(cookieProperties.secure()); <span class="hljs-comment">// 시큐어 설정(MITM 공격 방지)</span>
+
+        response.addCookie(cookie);
+    }</code></pre></div><div class="table-wrap"><table><thead><tr><th>속성</th><th>효과</th></tr></thead><tbody><tr><td><code>HttpOnly</code></td><td>화면의 스크립트가 쿠키를 읽을 수 없다</td></tr><tr><td><code>Path</code></td><td>갱신 API(<code>/api/auth/reissue-token</code>)로 보내는 요청에만 담긴다</td></tr><tr><td><code>Max-Age</code></td><td>브라우저가 보관하는 시간(초). 리프레시 토큰의 유효 시간과 같다</td></tr><tr><td><code>Secure</code></td><td>HTTPS에서만 보낸다. 운영 설정에서 켠다</td></tr></tbody></table></div><ul>
+<li>쿠키의 유효 시간은 <code>jwt.refresh-token-expiry</code>(밀리초)를 1000으로 나눈 값이고, 경로는 갱신 API의 경로 상수(<code>SecurityPaths.REISSUE_TOKEN</code>)다. 같은 값을 설정 파일에 따로 적으면 한쪽만 고쳤을 때 어긋나므로 한 곳에서만 정한다.</li>
+<li>쿠키를 지울 때도 같은 <code>addCookie</code>를 쓴다. 이름과 경로가 같아야 브라우저가 지운다.</li>
+</ul>
+<div class="box recap" id="3강-정리"><p class="box-title">3강 정리</p><ul>
+<li>액세스 토큰은 본문으로, 리프레시 토큰은 쿠키로 보낸다</li>
+<li>리프레시 토큰은 데이터베이스에도 저장한다</li>
+</ul>
+</div></section>
+<section class="part"><h2 id="4강-로그인-상태-갱신">4강. 로그인 상태 갱신</h2><div class="box goal" id="학습-목표-4"><p class="box-title">학습 목표</p><ul>
+<li>갱신할 때 리프레시 토큰도 바꾸는 이유를 설명할 수 있다</li>
+<li>동시에 온 갱신 요청을 SQL 한 번으로 처리하는 방법을 설명할 수 있다</li>
+</ul>
+</div><h3 id="4-1-확인-순서">4-1. 확인 순서</h3><div class="added"><p class="added-tag">이해를 돕는 덧붙임</p><figure class="diagram"><pre class="mermaid">%% flow: 백엔드 | 로그인 상태 갱신의 확인 순서 | 하나라도 맞지 않으면 E04로 응답하고, 모두 맞으면 새 토큰으로 바꾼다.
+flowchart TD
+  S([&quot;POST /api/auth/reissue-token&quot;]) --&gt; A{&quot;쿠키에 리프레시 토큰이&lt;br/&gt;있는가?&quot;}
+  A --&gt;|아니오| X[&quot;E04&quot;]
+  A --&gt;|예| B{&quot;서명, 만료, 용도가&lt;br/&gt;맞는가?&quot;}
+  B --&gt;|아니오| X
+  B --&gt;|예| C{&quot;그 회원이 있는가?&quot;}
+  C --&gt;|아니오| X
+  C --&gt;|예| D{&quot;이용할 수 있는&lt;br/&gt;계정인가?&quot;}
+  D --&gt;|아니오| X
+  D --&gt;|예| E{&quot;저장한 리프레시 토큰이&lt;br/&gt;있는가?&lt;br/&gt;(로그아웃하지 않았는가)&quot;}
+  E --&gt;|아니오| X
+  E --&gt;|예| F{&quot;저장한 토큰과 같은가?&quot;}
+  F --&gt;|아니오| X
+  F --&gt;|예| G[&quot;새 액세스 토큰,&lt;br/&gt;새 리프레시 토큰 발급&quot;]
+  G --&gt; H{&quot;저장한 값을 새 토큰으로&lt;br/&gt;교체했는가?&lt;br/&gt;(같은 토큰으로 먼저 처리된&lt;br/&gt;요청이 없는가)&quot;}
+  H --&gt;|아니오| X
+  H --&gt;|예| OK([&quot;본문에 액세스 토큰, 쿠키에 리프레시 토큰&quot;])
+  classDef err fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
+  class X err</pre></figure></div><ol>
+<li>쿠키에 리프레시 토큰이 있다</li>
+<li>서명, 만료, 용도(<code>REFRESH</code>)가 맞다</li>
+<li>그 회원이 있다</li>
+<li>데이터베이스에 저장한 토큰이 있고, <strong>이번에 받은 토큰과 같다</strong></li>
+<li>새 토큰 두 개를 만들고, 저장한 값을 새 리프레시 토큰으로 바꾼다</li>
+</ol>
+<p>하나라도 실패하면 <code>E04</code>다. 서명이 올바른 토큰이어도 <strong>저장한 값과 다르면 거부</strong>한다. 그래서 서버가 리프레시 토큰을 무효로 만들 수 있다.</p>
+<h3 id="4-2-토큰-교체">4-2. 토큰 교체</h3><p>갱신할 때마다 리프레시 토큰도 새로 발급한다. 유지 기간이 그때부터 다시 7일이 되고, <strong>쓴 토큰은 다시 쓸 수 없다</strong>(<a class="ref" href="01-business-policy.html#POL-AUTH-05" title="로그인 유지와 로그아웃"><code>POL-AUTH-05</code></a>).</p>
+<div class="code"><div class="code-head"><span class="code-file"><span class="code-file-label">파일:</span> domain/auth/service/AuthService.java</span><button type="button" class="copy">복사</button></div><pre><code class="hljs">        <span class="hljs-comment">// 인증 정보생성</span>
+        <span class="hljs-type">AuthResponseDTO</span> <span class="hljs-variable">authResponseDTO</span> <span class="hljs-operator">=</span> <span class="hljs-built_in">this</span>.generateAuthentication(user);
+
+        <span class="hljs-comment">// 리프래시토큰 교체. 같은 토큰으로 먼저 처리된 요청이 있으면 교체되지 않음</span>
+        <span class="hljs-keyword">if</span>(userMapper.rotateRefreshToken(user.getId(), refreshToken, authResponseDTO.refreshToken()) == <span class="hljs-number">0</span>) {
+            <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">BusinessException</span>(CustomErrorCode.INVALID_TOKEN_ERROR, <span class="hljs-string">&quot;이미 사용한 토큰입니다.&quot;</span>);
+        }</code></pre></div><div class="code"><div class="code-head"><span class="code-file"><span class="code-file-label">파일:</span> src/main/resources/mappers/UserMapper.xml</span><button type="button" class="copy">복사</button></div><pre><code class="hljs">    <span class="hljs-tag">&lt;<span class="hljs-name">update</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;rotateRefreshToken&quot;</span>&gt;</span>
+        UPDATE users
+        SET refresh_token = #{newRefreshToken},
+            updated_at = NOW()
+        WHERE id = #{id}
+          AND refresh_token = #{usedRefreshToken}
+    <span class="hljs-tag">&lt;/<span class="hljs-name">update</span>&gt;</span></code></pre></div><p>4번에서 이미 비교했는데 SQL에 왜 조건이 또 있을까? 같은 토큰의 요청 두 개가 <strong>동시에</strong> 오면 둘 다 4번을 통과할 수 있다. 비교와 교체를 <strong>SQL 한 문장</strong>으로 하면, 먼저 처리한 요청이 값을 바꾼 뒤라 두 번째 요청은 바꿀 행이 없어 <code>0</code>을 받는다.</p>
+<aside class="callout tip"><p>쉽게 말하면: &quot;확인하고 바꾸기&quot;를 두 번에 나눠 하면 그 사이에 다른 요청이 끼어들 수 있다. 한 번에 하면 끼어들 틈이 없다.</p>
+</aside><h3 id="4-3-역할-변경이-반영되는-때">4-3. 역할 변경이 반영되는 때</h3><p>새 토큰은 <strong>데이터베이스에서 조회한 지금 역할</strong>로 만든다. 데이터베이스에서 <code>SUPER</code>로 바꾸면 다음 갱신이나 다시 로그인한 뒤부터 적용된다.</p>
+<div class="box recap" id="4강-정리"><p class="box-title">4강 정리</p><ul>
+<li>저장한 값과 같은 토큰만 갱신할 수 있고, 갱신하면 값이 바뀐다</li>
+<li>조건을 건 <code>UPDATE</code>의 결과 행 수로 동시 요청을 처리한다</li>
+</ul>
+</div></section>
+<section class="part"><h2 id="5강-로그아웃">5강. 로그아웃</h2><div class="box goal" id="학습-목표-5"><p class="box-title">학습 목표</p><ul>
+<li>로그아웃이 보장하는 것과 보장하지 않는 것을 설명할 수 있다</li>
+</ul>
+</div><p><a class="ref" href="05-api-design.html#API-AUTH-003" title="로그아웃"><code>API-AUTH-003</code></a>은 로그인한 상태에서 부른다.</p>
+<div class="table-wrap"><table><thead><tr><th>보장하는 것</th><th>보장하지 않는 것</th></tr></thead><tbody><tr><td>로그아웃한 로그인은 리프레시 토큰으로 더 이상 갱신할 수 없다</td><td>이미 발급한 액세스 토큰을 즉시 막지 않는다</td></tr><tr><td>응답으로 리프레시 토큰 쿠키를 삭제한다</td><td></td></tr></tbody></table></div><ul>
+<li>액세스 토큰은 서명과 만료만 확인하므로, <strong>남은 유효 시간(최대 30분) 동안은 처리될 수 있다</strong>(<a class="ref" href="03-architecture-design.html#DEC-ARCH-04" title="발급한 액세스 토큰은 즉시 차단하지 않고 유효 시간으로 제한한다(POL-AUTH-05)"><code>DEC-ARCH-04</code></a>). 즉시 막으려면 요청마다 확인할 차단 목록 저장소가 필요하다.</li>
+<li>로그아웃은 <strong>로그아웃한 곳의 로그인에만</strong> 적용한다(<a class="ref" href="01-business-policy.html#POL-AUTH-06" title="동시 로그인"><code>POL-AUTH-06</code></a>).</li>
+<li>쿠키를 지울 때는 만들 때와 <strong>같은 이름과 <code>Path</code></strong>를 써야 브라우저가 지운다.</li>
+</ul>
+</section>
+<section class="part"><h2 id="확인하기">확인하기</h2><p>로그인하고 응답 헤더를 확인한다. <code>-c</code>는 받은 쿠키를 파일에 저장한다.</p>
+<div class="code"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy">복사</button></div><pre><code class="hljs">curl -i -c a.cookie -X POST <span class="hljs-string">&quot;http://localhost:8080/api/auth/login&quot;</span> -H <span class="hljs-string">&quot;Content-Type: application/json&quot;</span> -d <span class="hljs-string">&#x27;{&quot;email&quot;:&quot;test2@test.com&quot;,&quot;password&quot;:&quot;qwer1234&quot;}&#x27;</span></code></pre></div><p><code>Set-Cookie</code>에서 <code>Path=/api/auth/reissue-token</code>과 <code>HttpOnly</code>를 찾는다. 응답 본문에 리프레시 토큰이 없는지도 확인한다.</p>
+<div class="code"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy">복사</button></div><pre><code class="hljs">Set-Cookie: refresh-token=eyJ...; Expires=...; Max-Age=604800; Path=/api/auth/reissue-token; HttpOnly</code></pre></div><p>저장한 쿠키로 갱신한다. <code>-b</code>는 파일의 쿠키를 보낸다.</p>
+<div class="code"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy">복사</button></div><pre><code class="hljs">curl -i -b a.cookie -c b.cookie -X POST <span class="hljs-string">&quot;http://localhost:8080/api/auth/reissue-token&quot;</span></code></pre></div><p>→ <code>200</code>. 이어서 <strong>이미 쓴</strong> <code>a.cookie</code>로 다시 갱신한다.</p>
+<div class="code"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy">복사</button></div><pre><code class="hljs">curl -i -b a.cookie -X POST <span class="hljs-string">&quot;http://localhost:8080/api/auth/reissue-token&quot;</span></code></pre></div><p>→ <code>401</code>, <code>E04</code></p>
+<p>추가로 확인한다.</p>
+<ol class="checklist" start="1"><li><input type="checkbox" data-check="06-login-token:1" aria-label="확인함"><div>틀린 비밀번호와 없는 이메일의 응답이 똑같이 <code>401</code>, <code>E01</code>인지 비교한다.</div></li><li><input type="checkbox" data-check="06-login-token:2" aria-label="확인함"><div>같은 계정으로 두 번 로그인해 쿠키를 각각 저장한다. 먼저 받은 쿠키의 갱신은 <code>E04</code>, 나중에 받은 쿠키의 갱신은 성공한다.</div></li><li><input type="checkbox" data-check="06-login-token:3" aria-label="확인함"><div>받은 액세스 토큰의 가운데 부분을 Base64 디코더로 풀어 내용을 읽는다. (실제 서비스의 토큰은 외부 사이트에 붙여 넣지 않는다.)</div></li><li><input type="checkbox" data-check="06-login-token:4" aria-label="확인함"><div>로그인하고 로그아웃한 뒤, 그 쿠키로 갱신하면 <code>E04</code>다.</div></li></ol></section>
+<section class="part"><h2 id="이-챕터에서-본-것">이 챕터에서 본 것</h2><div class="table-wrap"><table><thead><tr><th>항목</th><th>위치</th></tr></thead><tbody><tr><td>로그인, 갱신, 로그아웃</td><td><code>domain/auth</code></td></tr><tr><td>토큰 발급과 검증</td><td><code>global/security/jwt</code></td></tr><tr><td>쿠키</td><td><code>global/cookie</code></td></tr></tbody></table></div><p>다음: <a href="textbook-07-authorization.html">인가</a></p>
+</section></article><nav class="pager"><a class="prev" href="textbook-05-signup.html"><span>이전</span>5. 회원가입</a><a class="next" href="textbook-07-authorization.html"><span>다음</span>7. 인가</a></nav>
+</main>
+<nav class="toc" aria-label="이 문서의 목차"><p class="nav-title">이 문서의 목차</p><ul><li class="d2"><a href="#1강-두-개의-토큰">1강. 두 개의 토큰</a></li><li class="d3"><a href="#1-1-왜-토큰인가">1-1. 왜 토큰인가</a></li><li class="d3"><a href="#1-2-jwt의-모양">1-2. JWT의 모양</a></li><li class="d2"><a href="#2강-토큰-발급과-검증">2강. 토큰 발급과 검증</a></li><li class="d3"><a href="#2-1-발급">2-1. 발급</a></li><li class="d3"><a href="#2-2-검증">2-2. 검증</a></li><li class="d2"><a href="#3강-로그인">3강. 로그인</a></li><li class="d3"><a href="#3-1-서비스">3-1. 서비스</a></li><li class="d3"><a href="#3-2-컨트롤러와-응답">3-2. 컨트롤러와 응답</a></li><li class="d3"><a href="#3-3-쿠키">3-3. 쿠키</a></li><li class="d2"><a href="#4강-로그인-상태-갱신">4강. 로그인 상태 갱신</a></li><li class="d3"><a href="#4-1-확인-순서">4-1. 확인 순서</a></li><li class="d3"><a href="#4-2-토큰-교체">4-2. 토큰 교체</a></li><li class="d3"><a href="#4-3-역할-변경이-반영되는-때">4-3. 역할 변경이 반영되는 때</a></li><li class="d2"><a href="#5강-로그아웃">5강. 로그아웃</a></li><li class="d2"><a href="#확인하기">확인하기</a></li><li class="d2"><a href="#이-챕터에서-본-것">이 챕터에서 본 것</a></li></ul></nav>
+</div>
+<script src="assets/mermaid.min.js"></script>
+<script src="assets/search-index.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

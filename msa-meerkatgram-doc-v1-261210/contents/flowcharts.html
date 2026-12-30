@@ -1,0 +1,1164 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>플로우차트 모음 · meerkatgram 교육 문서</title>
+<link rel="stylesheet" href="assets/highlight.css">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-base="">
+<header class="top">
+  <button type="button" class="menu" aria-controls="side" aria-expanded="false">목록</button>
+  <a class="brand" href="../index.html">meerkatgram <span>교육 문서</span></a>
+  <div class="search"><input type="search" id="q" placeholder="문서 검색 (예: 갱신, E21, POL-AUTH-05)" autocomplete="off"><div id="results" hidden></div></div>
+</header>
+<div class="layout">
+<nav class="side" id="side"><ul><li><a href="../index.html">시작 페이지</a></li></ul><p class="nav-title">교재</p><ul><li><a href="textbook-00-orientation.html">0. 오리엔테이션</a></li><li><a href="textbook-01-setup.html">1. 환경 준비와 실행</a></li><li><a href="textbook-02-backend-structure.html">2. 백엔드 구조와 공통 처리</a></li><li><a href="textbook-03-database-mybatis.html">3. 데이터베이스와 MyBatis</a></li><li><a href="textbook-04-image-upload.html">4. 이미지 올리기</a></li><li><a href="textbook-05-signup.html">5. 회원가입</a></li><li><a href="textbook-06-login-token.html">6. 로그인과 토큰</a></li><li><a href="textbook-07-authorization.html">7. 인가</a></li><li><a href="textbook-08-post-comment-like.html">8. 게시글, 댓글, 좋아요</a></li><li><a href="textbook-09-frontend-structure.html">9. 클라이언트 구조</a></li><li><a href="textbook-10-frontend-auth.html">10. API 요청과 로그인 상태</a></li><li><a href="textbook-11-frontend-screens.html">11. 화면</a></li></ul><p class="nav-title">플로우차트</p><ul><li><a href="flowcharts.html" class="current" aria-current="page">플로우차트 모음</a></li></ul><p class="nav-title">설계 문서</p><ul><li><a href="01-business-policy.html">정책서</a></li><li><a href="02-requirements-specification.html">요구사항 명세서</a></li><li><a href="03-architecture-design.html">아키텍처 설계서</a></li><li><a href="04-database-erd-design.html">ERD 설계서</a></li><li><a href="05-api-design.html">API 설계서</a></li><li><a href="06-screen-design.html">화면 설계서</a></li></ul><p class="nav-title">화면 시안</p><ul><li><a href="prototype/screens.html" target="_blank" rel="noopener">시안 열기</a></li></ul></nav>
+<main>
+<article class="doc flow doc-flowcharts"><p class="kind">플로우차트</p><h1>플로우차트 모음</h1><p>기능 하나가 <strong>사용자의 동작에서 저장소까지</strong> 어떻게 이어지는지, 그리고 화면(프론트엔드)과 서버(백엔드) 각각에서 <strong>조건에 따라 어디로 갈라지는지</strong>를 그림으로 모았다. 기능마다 <strong>swimlane diagram (전체 길) → 프론트엔드 flowchart (흐름도) → 백엔드 flowchart (흐름도)</strong> 순서로 둔다. 기능에 속하지 않고 여러 기능이 함께 거치는 처리는 맨 아래의 공통 처리에 있다. 그림 아래의 <strong>본문 보기</strong> 링크로 설명이 있는 곳을 열 수 있고, 설명의 기준은 그 본문이다.</p>
+<section class="part"><h2 id="그림-읽는-방법">그림 읽는 방법</h2><ul>
+<li><strong>swimlane diagram (전체 길)</strong>은 세로 칸으로 나뉜 그림이다. 칸은 일하는 곳(사용자, 클라이언트, 서버, 저장소)이고, <strong>위에서 아래로</strong> 시간이 흐른다. 클라이언트는 브라우저의 화면과 스토어, 저장소는 데이터베이스와 MinIO다.</li>
+<li>실선은 같은 칸 안에서의 이어짐과 사용자의 동작이고, <strong>점선은 칸을 넘어가는 요청과 응답</strong>이다.</li>
+<li><strong>검은 둥근 상자</strong>는 사용자가 하거나 보는 것, <strong>사각 상자</strong>는 처리, <strong>마름모</strong>는 예/아니오로 갈리는 질문, <strong>원통</strong>은 저장소다.</li>
+<li><strong>flowchart (흐름도)</strong>에서 <strong>파란 상자</strong>는 서버에 보내는 요청이고, <strong>붉은 상자</strong>는 오류로 끝나는 길이다. <code>E21</code> 같은 값은 오류 코드이며 뜻은 API 설계서의 오류 코드 표에 있다.</li>
+<li><code>GET /api/posts/{id}</code>처럼 적힌 것은 화면이 서버에 보내는 요청이다.</li>
+</ul>
+</section>
+<section class="part"><h2 id="기능별-흐름">기능별 흐름</h2><h3 id="가입">가입</h3><p>프로필 이미지를 먼저 올리고, 받은 이미지 주소로 계정을 만든다. 화면은 <code>Registration.vue</code>다.</p>
+<h4 id="swimlane-diagram-전체-길">Swimlane diagram (전체 길)</h4><figure class="diagram"><pre class="mermaid">swimlane-beta TB
+  subgraph U[&quot;사용자&quot;]
+    u1([&quot;정보를 입력하고 가입&quot;])
+    u2([&quot;안내를 봄&quot;])
+    u3([&quot;로그인 화면에서&lt;br/&gt;가입 안내를 봄&quot;])
+  end
+  subgraph C[&quot;클라이언트&quot;]
+    c1{&quot;입력 값이 맞는가?&quot;}
+    c2[&quot;이미지 올리기 요청&quot;]
+    c3[&quot;계정 만들기 요청&quot;]
+    c4[&quot;안내 표시&quot;]
+    c5[&quot;로그인 화면으로 이동&quot;]
+  end
+  subgraph S[&quot;서버&quot;]
+    s1[&quot;파일 검사&quot;]
+    s2[&quot;이미지 주소 응답&quot;]
+    s3[&quot;입력, 중복,&lt;br/&gt;이미지 파일 확인&quot;]
+    s4[&quot;성공 응답&quot;]
+  end
+  subgraph D[&quot;저장소&quot;]
+    d1[(&quot;MinIO&lt;br/&gt;이미지 저장&quot;)]
+    d2[(&quot;데이터베이스&lt;br/&gt;회원 저장&quot;)]
+  end
+  u1 --&gt; c1
+  c1 --&gt;|아니오| c4
+  c1 --&gt;|예| c2
+  c2 -.-&gt; s1
+  s1 -.-&gt; d1
+  d1 -.-&gt; s2
+  s2 -.-&gt; c3
+  c3 -.-&gt; s3
+  s3 -.-&gt; d2
+  d2 -.-&gt; s4
+  s4 -.-&gt; c5
+  c5 --&gt; u3
+  s1 -.-&gt;|&quot;실패: E21, E23, E31&quot;| c4
+  s3 -.-&gt;|&quot;실패: E11, E12 등&quot;| c4
+  c4 --&gt; u2
+  class u1,u2,u3 user
+  class c4 err
+  classDef user fill:#1f2937,stroke:#111827,color:#ffffff
+  classDef req fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+  classDef ok fill:#dcfce7,stroke:#16a34a,color:#14532d
+  classDef err fill:#fee2e2,stroke:#dc2626,color:#7f1d1d</pre></figure><h4 id="프론트엔드-flowchart-흐름도">프론트엔드 flowchart (흐름도)</h4><figure class="diagram"><pre class="mermaid">flowchart TD
+  S([&quot;가입 버튼&quot;]) --&gt; A{&quot;요청 중인가?&quot;}
+  A --&gt;|예| X1([&quot;아무것도 하지 않음&quot;])
+  A --&gt;|아니오| B[&quot;이전 안내를 지우고&lt;br/&gt;입력 값을 확인&quot;]
+  B --&gt; C{&quot;모두 맞는가?&quot;}
+  C --&gt;|아니오| X2([&quot;칸 아래에 안내하고 멈춤&quot;])
+  C --&gt;|예| D[&quot;요청 중으로 바꿈&quot;]
+  D --&gt; U[&quot;프로필 이미지 올리기&lt;br/&gt;POST /api/files/users/profiles&quot;]
+  U --&gt; UA{&quot;성공했는가?&quot;}
+  UA --&gt;|아니오| UE{&quot;오류 코드&quot;}
+  UE --&gt;|&quot;E21, E23&quot;| UE1([&quot;이미지 칸에 안내&quot;])
+  UE --&gt;|&quot;E31&quot;| UE2([&quot;가입 실패 안내&quot;])
+  UE --&gt;|&quot;그 밖&quot;| UE3([&quot;오류 화면으로 이동&quot;])
+  UA --&gt;|예| R[&quot;계정 만들기&lt;br/&gt;POST /api/users/registration&quot;]
+  R --&gt; RA{&quot;성공했는가?&quot;}
+  RA --&gt;|예| OK([&quot;로그인 화면으로 이동&lt;br/&gt;가입 안내&quot;])
+  RA --&gt;|아니오| RE{&quot;오류 코드&quot;}
+  RE --&gt;|&quot;E11&quot;| RE1([&quot;이메일 칸에 안내&quot;])
+  RE --&gt;|&quot;E12&quot;| RE2([&quot;닉네임 칸에 안내&quot;])
+  RE --&gt;|&quot;E21, E31&quot;| RE3([&quot;가입 실패 안내&quot;])
+  RE --&gt;|&quot;그 밖&quot;| RE4([&quot;오류 화면으로 이동&quot;])
+  class U,R req
+  class UE1,UE2,UE3,RE1,RE2,RE3,RE4 err
+  class OK ok
+  classDef user fill:#1f2937,stroke:#111827,color:#ffffff
+  classDef req fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+  classDef ok fill:#dcfce7,stroke:#16a34a,color:#14532d
+  classDef err fill:#fee2e2,stroke:#dc2626,color:#7f1d1d</pre></figure><p>본문 보기: <a href="textbook-11-frontend-screens.html#2-1-제출의-순서">11장 · 2-1. 제출의 순서</a></p>
+<h4 id="백엔드-flowchart-흐름도">백엔드 flowchart (흐름도)</h4><p>가입은 서버에서 두 요청으로 나뉜다. 먼저 프로필 이미지를 올리는 요청이다.</p>
+<figure class="diagram"><pre class="mermaid">flowchart TD
+  S([&quot;POST /api/files/users/profiles&quot;]) --&gt; T{&quot;액세스 토큰이 올바른가?&lt;br/&gt;(헤더가 있을 때)&quot;}
+  T --&gt;|아니오| E4[&quot;E04&quot;]
+  T --&gt;|예| A{&quot;요청 형식과 파일 크기가&lt;br/&gt;맞는가?&quot;}
+  A --&gt;|&quot;형식이 다름&quot;| E22[&quot;E22&quot;]
+  A --&gt;|&quot;크기 초과&quot;| E23[&quot;E23&quot;]
+  A --&gt;|예| B{&quot;로그인하지 않은 상태인가?&quot;}
+  B --&gt;|아니오| E5[&quot;E05&quot;]
+  B --&gt;|예| C{&quot;파일이 있고&lt;br/&gt;허용한 확장자인가?&quot;}
+  C --&gt;|아니오| E21[&quot;E21&quot;]
+  C --&gt;|예| D[&quot;저장할 이름을 만듦&quot;]
+  D --&gt; F{&quot;MinIO에 저장했는가?&quot;}
+  F --&gt;|아니오| E31[&quot;E31&quot;]
+  F --&gt;|예| OK([&quot;이미지 주소 응답&quot;])
+  class E4,E22,E23,E5,E21,E31 err
+  classDef user fill:#1f2937,stroke:#111827,color:#ffffff
+  classDef req fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+  classDef ok fill:#dcfce7,stroke:#16a34a,color:#14532d
+  classDef err fill:#fee2e2,stroke:#dc2626,color:#7f1d1d</pre></figure><p>본문 보기: <a href="textbook-04-image-upload.html#2강-서비스의-처리-순서">4장 · 2강. 서비스의 처리 순서</a></p>
+<p>다음은 받은 이미지 주소로 계정을 만드는 요청이다.</p>
+<p>앞의 확인에서 걸리면 오른쪽의 코드로 바로 응답하고, 모두 통과해야 저장한다.</p>
+<figure class="diagram"><pre class="mermaid">flowchart TD
+  S([&quot;POST /api/users/registration&quot;]) --&gt; T{&quot;액세스 토큰이 올바른가?&lt;br/&gt;(헤더가 있을 때)&quot;}
+  T --&gt;|아니오| E4[&quot;E04&quot;]
+  T --&gt;|예| A{&quot;입력 값의 형식이 맞는가?&lt;br/&gt;(이메일, 비밀번호, 비밀번호 확인,&lt;br/&gt;닉네임, 프로필)&quot;}
+  A --&gt;|아니오| E21[&quot;E21&quot;]
+  A --&gt;|예| B{&quot;로그인하지 않은 상태인가?&quot;}
+  B --&gt;|아니오| E5[&quot;E05&quot;]
+  B --&gt;|예| C{&quot;같은 이메일의 회원이 있는가?&lt;br/&gt;(삭제 표시된 회원 포함)&quot;}
+  C --&gt;|예| E11[&quot;E11&quot;]
+  C --&gt;|아니오| D{&quot;같은 닉네임의 회원이 있는가?&lt;br/&gt;(삭제 표시된 회원 포함)&quot;}
+  D --&gt;|예| E12[&quot;E12&quot;]
+  D --&gt;|아니오| F{&quot;프로필 이미지 주소가&lt;br/&gt;가입 이미지 경로 바로 아래의&lt;br/&gt;파일 이름인가?&quot;}
+  F --&gt;|아니오| E21
+  F --&gt;|예| G{&quot;MinIO에 그 파일이 있는가?&quot;}
+  G --&gt;|&quot;없음&quot;| E21
+  G --&gt;|&quot;확인하지 못함&quot;| E31[&quot;E31&quot;]
+  G --&gt;|있음| H[&quot;비밀번호를 해시해서&lt;br/&gt;회원을 저장&quot;]
+  H --&gt; I{&quot;저장했는가?&quot;}
+  I --&gt;|&quot;아니오&lt;br/&gt;(동시 가입으로 유일 제약 위반)&quot;| E80[&quot;E80&quot;]
+  I --&gt;|예| OK([&quot;성공 응답&quot;])
+  classDef err fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
+  class E4,E21,E5,E11,E12,E31,E80 err
+  classDef user fill:#1f2937,stroke:#111827,color:#ffffff
+  classDef req fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+  classDef ok fill:#dcfce7,stroke:#16a34a,color:#14532d</pre></figure><p>본문 보기: <a href="textbook-05-signup.html#4-1-가입-서비스">5. 회원가입 · 4-1. 가입 서비스</a></p>
+<h3 id="로그인">로그인</h3><p>서버는 액세스 토큰을 응답 본문에, 리프레시 토큰을 쿠키에 담아 보낸다. 화면은 <code>Login.vue</code>다.</p>
+<h4 id="swimlane-diagram-전체-길-2">Swimlane diagram (전체 길)</h4><figure class="diagram"><pre class="mermaid">swimlane-beta TB
+  subgraph U[&quot;사용자&quot;]
+    u1([&quot;이메일과 비밀번호를&lt;br/&gt;입력하고 로그인&quot;])
+    u2([&quot;안내를 봄&quot;])
+    u3([&quot;게시글 목록을 봄&quot;])
+  end
+  subgraph C[&quot;클라이언트&quot;]
+    c1{&quot;입력 형식이 맞는가?&quot;}
+    c2[&quot;로그인 요청&quot;]
+    c3[&quot;안내 표시&quot;]
+    c4[&quot;토큰과 회원 정보를 저장하고&lt;br/&gt;목록 화면으로 이동&quot;]
+  end
+  subgraph S[&quot;서버&quot;]
+    s1[&quot;이메일로 회원을 찾음&quot;]
+    s2{&quot;계정과 비밀번호가&lt;br/&gt;맞는가?&quot;}
+    s3[&quot;토큰 2개 발급&quot;]
+    s4[&quot;액세스 토큰은 본문,&lt;br/&gt;리프레시 토큰은 쿠키로 응답&quot;]
+  end
+  subgraph D[&quot;저장소&quot;]
+    d1[(&quot;데이터베이스&lt;br/&gt;회원 조회&quot;)]
+    d2[(&quot;데이터베이스&lt;br/&gt;리프레시 토큰 저장&quot;)]
+  end
+  u1 --&gt; c1
+  c1 --&gt;|아니오| c3
+  c1 --&gt;|예| c2
+  c2 -.-&gt; s1
+  s1 -.-&gt; d1
+  d1 -.-&gt; s2
+  s2 --&gt;|예| s3
+  s3 -.-&gt; d2
+  d2 -.-&gt; s4
+  s4 -.-&gt; c4
+  c4 --&gt; u3
+  s2 -.-&gt;|&quot;아니오: E01&quot;| c3
+  c3 --&gt; u2
+  class u1,u2,u3 user
+  class c3 err
+  classDef user fill:#1f2937,stroke:#111827,color:#ffffff
+  classDef req fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+  classDef ok fill:#dcfce7,stroke:#16a34a,color:#14532d
+  classDef err fill:#fee2e2,stroke:#dc2626,color:#7f1d1d</pre></figure><h4 id="프론트엔드-flowchart-흐름도-2">프론트엔드 flowchart (흐름도)</h4><figure class="diagram"><pre class="mermaid">flowchart TD
+  S([&quot;로그인 버튼&quot;]) --&gt; A{&quot;요청 중인가?&quot;}
+  A --&gt;|예| X1([&quot;아무것도 하지 않음&quot;])
+  A --&gt;|아니오| B[&quot;이전 안내를 지우고&lt;br/&gt;입력 값을 확인&quot;]
+  B --&gt; C{&quot;이메일과 비밀번호의&lt;br/&gt;형식이 맞는가?&quot;}
+  C --&gt;|아니오| X2([&quot;칸 아래에 안내하고 멈춤&quot;])
+  C --&gt;|예| D[&quot;요청 중으로 바꿈&quot;]
+  D --&gt; R[&quot;로그인&lt;br/&gt;POST /api/auth/login&quot;]
+  R --&gt; RA{&quot;성공했는가?&quot;}
+  RA --&gt;|예| OK([&quot;토큰과 회원 정보를 저장하고&lt;br/&gt;게시글 목록으로 이동&quot;])
+  RA --&gt;|아니오| RE{&quot;오류 코드&quot;}
+  RE --&gt;|&quot;E01&quot;| RE1([&quot;이메일 또는 비밀번호가&lt;br/&gt;맞지 않다고 안내&quot;])
+  RE --&gt;|&quot;E21&quot;| RE2([&quot;이메일, 비밀번호 칸에 안내&quot;])
+  RE --&gt;|&quot;그 밖&quot;| RE3([&quot;오류 화면으로 이동&quot;])
+  class R req
+  class RE1,RE2,RE3 err
+  class OK ok
+  classDef user fill:#1f2937,stroke:#111827,color:#ffffff
+  classDef req fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+  classDef ok fill:#dcfce7,stroke:#16a34a,color:#14532d
+  classDef err fill:#fee2e2,stroke:#dc2626,color:#7f1d1d</pre></figure><p>본문 보기: <a href="textbook-10-frontend-auth.html#1-2-로그인">10장 · 1-2. 로그인</a>, <a href="textbook-11-frontend-screens.html#2-1-제출의-순서">11장 · 2-1. 제출의 순서</a></p>
+<h4 id="백엔드-flowchart-흐름도-2">백엔드 flowchart (흐름도)</h4><p>어느 단계에서 실패해도 응답은 같은 E01이다. 가입된 이메일인지 알려 주지 않기 위해서다.</p>
+<figure class="diagram"><pre class="mermaid">flowchart TD
+  S([&quot;POST /api/auth/login&quot;]) --&gt; V{&quot;이메일과 비밀번호의&lt;br/&gt;형식이 맞는가?&quot;}
+  V --&gt;|아니오| E21[&quot;E21&quot;]
+  V --&gt;|예| A{&quot;이메일로 찾은&lt;br/&gt;회원이 있는가?&quot;}
+  A --&gt;|아니오| E[&quot;E01&quot;]
+  A --&gt;|예| B{&quot;이용할 수 있는&lt;br/&gt;계정인가?&quot;}
+  B --&gt;|아니오| E
+  B --&gt;|예| C{&quot;비밀번호가 맞는가?&quot;}
+  C --&gt;|아니오| E
+  C --&gt;|예| D[&quot;액세스 토큰, 리프레시 토큰 발급&quot;]
+  D --&gt; F[&quot;리프레시 토큰을 데이터베이스에 저장&lt;br/&gt;(이전 값은 덮어씀)&quot;]
+  F --&gt; OK([&quot;본문에 액세스 토큰, 쿠키에 리프레시 토큰&quot;])
+  classDef err fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
+  class E,E21 err
+  classDef user fill:#1f2937,stroke:#111827,color:#ffffff
+  classDef req fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+  classDef ok fill:#dcfce7,stroke:#16a34a,color:#14532d</pre></figure><p>본문 보기: <a href="textbook-06-login-token.html#3-1-서비스">6. 로그인과 토큰 · 3-1. 서비스</a></p>
+<h3 id="화면을-새로-열-때-로그인-상태-되살리기">화면을 새로 열 때 로그인 상태 되살리기</h3><p>액세스 토큰은 메모리에만 있어서 새로고침하면 사라진다. 쿠키의 리프레시 토큰으로 다시 받는다.</p>
+<h4 id="swimlane-diagram-전체-길-3">Swimlane diagram (전체 길)</h4><figure class="diagram"><pre class="mermaid">swimlane-beta TB
+  subgraph U[&quot;사용자&quot;]
+    u1([&quot;화면을 새로 열거나&lt;br/&gt;주소를 직접 입력&quot;])
+    u2([&quot;화면을 보거나&lt;br/&gt;로그인 화면으로 이동&quot;])
+  end
+  subgraph C[&quot;클라이언트 (라우터 가드)&quot;]
+    c1{&quot;로그인 상태가 아니고&lt;br/&gt;갱신한 적이 없는가?&quot;}
+    c2[&quot;갱신 요청&lt;br/&gt;(쿠키의 리프레시 토큰이 함께 감)&quot;]
+    c3[&quot;로그인 상태로 바꿈&quot;]
+    c4[&quot;로그인하지 않은 상태로 둠&quot;]
+    c5[&quot;화면의 접근 조건 확인&quot;]
+  end
+  subgraph S[&quot;서버&quot;]
+    s1[&quot;리프레시 토큰 확인&quot;]
+    s2{&quot;저장한 토큰과&lt;br/&gt;같은가?&quot;}
+    s3[&quot;새 토큰 응답&quot;]
+  end
+  subgraph D[&quot;저장소&quot;]
+    d1[(&quot;데이터베이스&lt;br/&gt;회원, 저장한 토큰 조회&quot;)]
+    d2[(&quot;데이터베이스&lt;br/&gt;리프레시 토큰 교체&quot;)]
+  end
+  u1 --&gt; c1
+  c1 --&gt;|예| c2
+  c1 --&gt;|아니오| c5
+  c2 -.-&gt; s1
+  s1 -.-&gt; d1
+  d1 -.-&gt; s2
+  s2 --&gt;|예| d2
+  d2 -.-&gt; s3
+  s3 -.-&gt; c3
+  s2 -.-&gt;|&quot;아니오: E04&quot;| c4
+  c3 --&gt; c5
+  c4 --&gt; c5
+  c5 --&gt; u2
+  class u1,u2 user
+  class c4 err
+  classDef user fill:#1f2937,stroke:#111827,color:#ffffff
+  classDef req fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+  classDef ok fill:#dcfce7,stroke:#16a34a,color:#14532d
+  classDef err fill:#fee2e2,stroke:#dc2626,color:#7f1d1d</pre></figure><h4 id="프론트엔드-flowchart-흐름도-3">프론트엔드 flowchart (흐름도)</h4><p>주소가 바뀔 때마다 로그인 상태와 화면의 접근 조건을 확인한다.</p>
+<figure class="diagram"><pre class="mermaid">flowchart TD
+  S([&quot;주소가 바뀜&quot;]) --&gt; A{&quot;로그인 상태가 아니고&lt;br/&gt;갱신을 시도한 적이 없는가?&quot;}
+  A --&gt;|예| R[&quot;토큰 갱신 시도&lt;br/&gt;(실패해도 오류를 던지지 않음)&quot;]
+  R --&gt; B{&quot;로그인이 필요한 화면인데&lt;br/&gt;로그인하지 않았는가?&quot;}
+  A --&gt;|아니오| B
+  B --&gt;|예| L([&quot;로그인 화면으로 이동&lt;br/&gt;'로그인이 필요합니다' 안내&quot;])
+  B --&gt;|아니오| C{&quot;비로그인 전용 화면인데&lt;br/&gt;로그인 중인가?&quot;}
+  C --&gt;|예| M([&quot;메인으로 이동&quot;])
+  C --&gt;|아니오| O([&quot;화면 열기&quot;])
+  classDef user fill:#1f2937,stroke:#111827,color:#ffffff
+  classDef req fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+  classDef ok fill:#dcfce7,stroke:#16a34a,color:#14532d
+  classDef err fill:#fee2e2,stroke:#dc2626,color:#7f1d1d</pre></figure><p>본문 보기: <a href="textbook-10-frontend-auth.html#4강-라우터-가드">10. API 요청과 로그인 상태 · 4강. 라우터 가드</a></p>
+<h4 id="백엔드-flowchart-흐름도-3">백엔드 flowchart (흐름도)</h4><p>하나라도 맞지 않으면 E04로 응답하고, 모두 맞으면 새 토큰으로 바꾼다.</p>
+<figure class="diagram"><pre class="mermaid">flowchart TD
+  S([&quot;POST /api/auth/reissue-token&quot;]) --&gt; A{&quot;쿠키에 리프레시 토큰이&lt;br/&gt;있는가?&quot;}
+  A --&gt;|아니오| X[&quot;E04&quot;]
+  A --&gt;|예| B{&quot;서명, 만료, 용도가&lt;br/&gt;맞는가?&quot;}
+  B --&gt;|아니오| X
+  B --&gt;|예| C{&quot;그 회원이 있는가?&quot;}
+  C --&gt;|아니오| X
+  C --&gt;|예| D{&quot;이용할 수 있는&lt;br/&gt;계정인가?&quot;}
+  D --&gt;|아니오| X
+  D --&gt;|예| E{&quot;저장한 리프레시 토큰이&lt;br/&gt;있는가?&lt;br/&gt;(로그아웃하지 않았는가)&quot;}
+  E --&gt;|아니오| X
+  E --&gt;|예| F{&quot;저장한 토큰과 같은가?&quot;}
+  F --&gt;|아니오| X
+  F --&gt;|예| G[&quot;새 액세스 토큰,&lt;br/&gt;새 리프레시 토큰 발급&quot;]
+  G --&gt; H{&quot;저장한 값을 새 토큰으로&lt;br/&gt;교체했는가?&lt;br/&gt;(같은 토큰으로 먼저 처리된&lt;br/&gt;요청이 없는가)&quot;}
+  H --&gt;|아니오| X
+  H --&gt;|예| OK([&quot;본문에 액세스 토큰, 쿠키에 리프레시 토큰&quot;])
+  classDef err fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
+  class X err
+  classDef user fill:#1f2937,stroke:#111827,color:#ffffff
+  classDef req fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+  classDef ok fill:#dcfce7,stroke:#16a34a,color:#14532d</pre></figure><p>본문 보기: <a href="textbook-06-login-token.html#4-1-확인-순서">6. 로그인과 토큰 · 4-1. 확인 순서</a></p>
+<h3 id="로그아웃">로그아웃</h3><p>요청이 실패해도 화면은 로그아웃한 상태가 된다. 화면은 <code>Header.vue</code>다.</p>
+<h4 id="swimlane-diagram-전체-길-4">Swimlane diagram (전체 길)</h4><figure class="diagram"><pre class="mermaid">swimlane-beta TB
+  subgraph U[&quot;사용자&quot;]
+    u1([&quot;로그아웃 누름&quot;])
+    u2([&quot;로그아웃된 화면을 봄&quot;])
+  end
+  subgraph C[&quot;클라이언트&quot;]
+    c1[&quot;요청 중으로 바꿈&lt;br/&gt;(버튼을 누를 수 없음)&quot;]
+    c2[&quot;로그아웃 요청&quot;]
+    c3[&quot;로그인 정보를 지움&lt;br/&gt;(요청이 실패해도 지움)&quot;]
+    c4[&quot;메인으로 이동&quot;]
+  end
+  subgraph S[&quot;서버&quot;]
+    s1[&quot;로그인 확인&quot;]
+    s2[&quot;성공 응답&lt;br/&gt;리프레시 토큰 쿠키 삭제&quot;]
+  end
+  subgraph D[&quot;저장소&quot;]
+    d1[(&quot;데이터베이스&lt;br/&gt;리프레시 토큰을&lt;br/&gt;더 이상 쓸 수 없게 함&quot;)]
+  end
+  u1 --&gt; c1
+  c1 --&gt; c2
+  c2 -.-&gt; s1
+  s1 -.-&gt; d1
+  d1 -.-&gt; s2
+  s2 -.-&gt; c3
+  s1 -.-&gt;|&quot;실패&quot;| c3
+  c3 --&gt; c4
+  c4 --&gt; u2
+  class u1,u2 user
+  classDef user fill:#1f2937,stroke:#111827,color:#ffffff
+  classDef req fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+  classDef ok fill:#dcfce7,stroke:#16a34a,color:#14532d
+  classDef err fill:#fee2e2,stroke:#dc2626,color:#7f1d1d</pre></figure><h4 id="프론트엔드-flowchart-흐름도-4">프론트엔드 flowchart (흐름도)</h4><figure class="diagram"><pre class="mermaid">flowchart TD
+  S([&quot;로그아웃 버튼&quot;]) --&gt; A[&quot;요청 중으로 바꿈&lt;br/&gt;(버튼을 누를 수 없음)&quot;]
+  A --&gt; R[&quot;로그아웃&lt;br/&gt;POST /api/auth/logout&quot;]
+  R --&gt; B[&quot;성공이든 실패든&lt;br/&gt;로그인 정보를 지움&quot;]
+  B --&gt; C[&quot;요청 중을 끝냄&quot;]
+  C --&gt; OK([&quot;메인으로 이동&quot;])
+  class R req
+  class OK ok
+  classDef user fill:#1f2937,stroke:#111827,color:#ffffff
+  classDef req fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+  classDef ok fill:#dcfce7,stroke:#16a34a,color:#14532d
+  classDef err fill:#fee2e2,stroke:#dc2626,color:#7f1d1d</pre></figure><p>본문 보기: <a href="textbook-10-frontend-auth.html#1-4-로그아웃">10장 · 1-4. 로그아웃</a></p>
+<h4 id="백엔드-flowchart-흐름도-4">백엔드 flowchart (흐름도)</h4><figure class="diagram"><pre class="mermaid">flowchart TD
+  S([&quot;POST /api/auth/logout&quot;]) --&gt; T{&quot;액세스 토큰이&lt;br/&gt;올바른가?&lt;br/&gt;(헤더가 있을 때)&quot;}
+  T --&gt;|아니오| E4[&quot;E04&quot;]
+  T --&gt;|예| A{&quot;로그인했는가?&quot;}
+  A --&gt;|아니오| E2[&quot;E02&quot;]
+  A --&gt;|예| B{&quot;회원이 있는가?&quot;}
+  B --&gt;|아니오| E4
+  B --&gt;|예| C[&quot;로그아웃한 로그인의&lt;br/&gt;리프레시 토큰을&lt;br/&gt;더 이상 쓸 수 없게 함&quot;]
+  C --&gt; D([&quot;응답으로 리프레시 토큰&lt;br/&gt;쿠키를 지움&quot;])
+  class E4,E2 err
+  class D ok
+  classDef user fill:#1f2937,stroke:#111827,color:#ffffff
+  classDef req fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+  classDef ok fill:#dcfce7,stroke:#16a34a,color:#14532d
+  classDef err fill:#fee2e2,stroke:#dc2626,color:#7f1d1d</pre></figure><p>본문 보기: <a href="textbook-06-login-token.html#5강-로그아웃">6장 · 5강. 로그아웃</a></p>
+<h3 id="게시글-목록">게시글 목록</h3><p>로그인하지 않아도 열 수 있다. &quot;더 보기&quot;를 누를 때마다 다음 쪽을 받아 목록 뒤에 이어 붙인다. 화면은 <code>PostIndex.vue</code>다.</p>
+<h4 id="swimlane-diagram-전체-길-5">Swimlane diagram (전체 길)</h4><figure class="diagram"><pre class="mermaid">swimlane-beta TB
+  subgraph U[&quot;사용자&quot;]
+    u1([&quot;목록 화면을 열거나&lt;br/&gt;더 보기를 누름&quot;])
+    u2([&quot;이미지 목록과&lt;br/&gt;더 보기 버튼을 봄&quot;])
+    u3([&quot;게시글이 없다는&lt;br/&gt;안내를 봄&quot;])
+  end
+  subgraph C[&quot;클라이언트&quot;]
+    c1{&quot;다음 쪽이 있고&lt;br/&gt;요청 중이 아닌가?&quot;}
+    c2[&quot;요청 중으로 바꾸고&lt;br/&gt;목록 요청&quot;]
+    c3[&quot;받은 항목을 목록 뒤에&lt;br/&gt;이어 붙임&quot;]
+    c4{&quot;항목이 있는가?&quot;}
+    c5[&quot;오류 화면으로 이동&lt;br/&gt;(사용자는 오류 화면을 봄)&quot;]
+  end
+  subgraph S[&quot;서버&quot;]
+    s1[&quot;한 건 더 조회 요청&quot;]
+    s2[&quot;한 건이 더 왔으면&lt;br/&gt;다음 쪽이 있다고 보고 뺌&quot;]
+  end
+  subgraph D[&quot;저장소&quot;]
+    d1[(&quot;데이터베이스&lt;br/&gt;최신 순 조회&quot;)]
+  end
+  u1 --&gt; c1
+  c1 --&gt;|예| c2
+  c2 -.-&gt; s1
+  s1 -.-&gt; d1
+  d1 -.-&gt; s2
+  s2 -.-&gt; c3
+  c3 --&gt; c4
+  c4 --&gt;|예| u2
+  c4 --&gt;|아니오| u3
+  s1 -.-&gt;|&quot;실패&quot;| c5
+  class u1,u2,u3 user
+  class c5 err
+  classDef user fill:#1f2937,stroke:#111827,color:#ffffff
+  classDef req fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+  classDef ok fill:#dcfce7,stroke:#16a34a,color:#14532d
+  classDef err fill:#fee2e2,stroke:#dc2626,color:#7f1d1d</pre></figure><h4 id="프론트엔드-flowchart-흐름도-5">프론트엔드 flowchart (흐름도)</h4><figure class="diagram"><pre class="mermaid">flowchart TD
+  S([&quot;목록 화면을 열기&quot;]) --&gt; L[&quot;'불러오는 중...' 표시&quot;]
+  L --&gt; A
+  M([&quot;더 보기 버튼&quot;]) --&gt; A
+  A{&quot;다음 쪽이 있고&lt;br/&gt;요청 중이 아닌가?&quot;} --&gt;|아니오| X([&quot;아무것도 하지 않음&quot;])
+  A --&gt;|예| B[&quot;요청 중으로 바꿈&lt;br/&gt;(더 보기 버튼을 누를 수 없음)&quot;]
+  B --&gt; R[&quot;목록 요청&lt;br/&gt;GET /api/posts?page=쪽 번호&quot;]
+  R --&gt; RA{&quot;성공했는가?&quot;}
+  RA --&gt;|예| C[&quot;받은 항목을 목록 뒤에 이어 붙이고&lt;br/&gt;다음 쪽 번호를 올림&quot;]
+  C --&gt; D{&quot;항목이 하나도 없는가?&quot;}
+  D --&gt;|예| D1([&quot;'게시글이 없습니다.' 안내&quot;])
+  D --&gt;|아니오| D2([&quot;이미지 목록 표시&lt;br/&gt;다음 쪽이 있으면 더 보기 버튼&quot;])
+  RA --&gt;|아니오| E([&quot;오류 화면으로 이동&quot;])
+  Z([&quot;화면을 벗어남&quot;]) --&gt; Z1[&quot;스토어의 목록을 비움&quot;]
+  class R req
+  class E err
+  classDef user fill:#1f2937,stroke:#111827,color:#ffffff
+  classDef req fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+  classDef ok fill:#dcfce7,stroke:#16a34a,color:#14532d
+  classDef err fill:#fee2e2,stroke:#dc2626,color:#7f1d1d</pre></figure><p>본문 보기: <a href="textbook-11-frontend-screens.html#3강-목록">11장 · 3강. 목록</a></p>
+<h4 id="백엔드-flowchart-흐름도-5">백엔드 flowchart (흐름도)</h4><p>한 건을 더 조회해 다음 페이지가 있는지 알아낸다.</p>
+<figure class="diagram"><pre class="mermaid">flowchart TD
+  S([&quot;GET /api/posts?page=쪽 번호&quot;]) --&gt; T{&quot;액세스 토큰이 올바른가?&lt;br/&gt;(헤더가 있을 때)&quot;}
+  T --&gt;|아니오| E4[&quot;E04&quot;]
+  T --&gt;|예| A{&quot;쪽 번호가 0 이상인가?&lt;br/&gt;(생략하면 0)&quot;}
+  A --&gt;|아니오| E21[&quot;E21&quot;]
+  A --&gt;|예| B[&quot;건너뛸 개수를 구함&lt;br/&gt;쪽 번호 × 6&quot;]
+  B --&gt; C[&quot;최신 순으로 7건을 조회&lt;br/&gt;(6건 + 다음 쪽 확인용 1건)&quot;]
+  C --&gt; D{&quot;7건이 왔는가?&quot;}
+  D --&gt;|예| R1([&quot;6건만 응답&lt;br/&gt;hasNext: true&quot;])
+  D --&gt;|&quot;아니오&lt;br/&gt;(6건 이하)&quot;| R2([&quot;받은 건수만큼 응답&lt;br/&gt;hasNext: false&quot;])
+  classDef err fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
+  class E4,E21 err
+  classDef user fill:#1f2937,stroke:#111827,color:#ffffff
+  classDef req fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+  classDef ok fill:#dcfce7,stroke:#16a34a,color:#14532d</pre></figure><p>본문 보기: <a href="textbook-08-post-comment-like.html#1강-목록과-페이지네이션">8. 게시글, 댓글, 좋아요 · 1강. 목록과 페이지네이션</a></p>
+<h3 id="게시글-등록">게시글 등록</h3><p>가입처럼 이미지를 먼저 올리고, 받은 이미지 주소로 게시글을 등록한다. 등록은 로그인이 필요하다. 화면은 <code>PostCreate.vue</code>다.</p>
+<h4 id="swimlane-diagram-전체-길-6">Swimlane diagram (전체 길)</h4><figure class="diagram"><pre class="mermaid">swimlane-beta TB
+  subgraph U[&quot;사용자&quot;]
+    u1([&quot;내용을 쓰고 이미지를 골라&lt;br/&gt;등록&quot;])
+    u2([&quot;안내를 봄&quot;])
+    u3([&quot;등록한 게시글을 봄&quot;])
+  end
+  subgraph C[&quot;클라이언트&quot;]
+    c1{&quot;내용과 이미지가&lt;br/&gt;있는가?&quot;}
+    c2[&quot;이미지 올리기 요청&quot;]
+    c3[&quot;게시글 등록 요청&quot;]
+    c4[&quot;안내 표시&quot;]
+    c5[&quot;상세 화면으로 이동&quot;]
+  end
+  subgraph S[&quot;서버&quot;]
+    s1[&quot;로그인 확인, 파일 검사&quot;]
+    s2[&quot;이미지 주소 응답&quot;]
+    s3[&quot;입력 값, 로그인,&lt;br/&gt;이미지 주소 확인&quot;]
+    s4[&quot;저장된 값을 다시 조회해&lt;br/&gt;응답&quot;]
+  end
+  subgraph D[&quot;저장소&quot;]
+    d1[(&quot;MinIO&lt;br/&gt;이미지 저장&quot;)]
+    d2[(&quot;데이터베이스&lt;br/&gt;게시글 저장&quot;)]
+  end
+  u1 --&gt; c1
+  c1 --&gt;|아니오| c4
+  c1 --&gt;|예| c2
+  c2 -.-&gt; s1
+  s1 -.-&gt; d1
+  d1 -.-&gt; s2
+  s2 -.-&gt; c3
+  c3 -.-&gt; s3
+  s3 -.-&gt; d2
+  d2 -.-&gt; s4
+  s4 -.-&gt; c5
+  c5 --&gt; u3
+  s1 -.-&gt;|&quot;실패: E21, E23, E31&quot;| c4
+  s3 -.-&gt;|&quot;실패: E21 등&quot;| c4
+  c4 --&gt; u2
+  class u1,u2,u3 user
+  class c4 err
+  classDef user fill:#1f2937,stroke:#111827,color:#ffffff
+  classDef req fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+  classDef ok fill:#dcfce7,stroke:#16a34a,color:#14532d
+  classDef err fill:#fee2e2,stroke:#dc2626,color:#7f1d1d</pre></figure><h4 id="프론트엔드-flowchart-흐름도-6">프론트엔드 flowchart (흐름도)</h4><figure class="diagram"><pre class="mermaid">flowchart TD
+  S([&quot;등록 버튼&quot;]) --&gt; A{&quot;요청 중인가?&quot;}
+  A --&gt;|예| X1([&quot;아무것도 하지 않음&quot;])
+  A --&gt;|아니오| B[&quot;이전 안내를 지우고&lt;br/&gt;입력 값을 확인&quot;]
+  B --&gt; C{&quot;내용이 비어 있지 않고&lt;br/&gt;이미지를 골랐는가?&quot;}
+  C --&gt;|아니오| X2([&quot;칸 아래에 안내하고 멈춤&quot;])
+  C --&gt;|예| D[&quot;요청 중으로 바꿈&quot;]
+  D --&gt; U[&quot;이미지 올리기&lt;br/&gt;POST /api/files/posts/images&quot;]
+  U --&gt; UA{&quot;성공했는가?&quot;}
+  UA --&gt;|아니오| UE{&quot;오류 코드&quot;}
+  UE --&gt;|&quot;E21, E23&quot;| UE1([&quot;이미지 칸에 안내&quot;])
+  UE --&gt;|&quot;E31&quot;| UE2([&quot;작성 실패 안내&quot;])
+  UE --&gt;|&quot;그 밖&quot;| UE3([&quot;오류 화면으로 이동&quot;])
+  UA --&gt;|예| R[&quot;게시글 등록&lt;br/&gt;POST /api/posts&quot;]
+  R --&gt; RA{&quot;성공했는가?&quot;}
+  RA --&gt;|예| OK([&quot;받은 번호의&lt;br/&gt;상세 화면으로 이동&quot;])
+  RA --&gt;|아니오| RE{&quot;오류 코드&quot;}
+  RE --&gt;|&quot;E21&quot;| RE1([&quot;내용 칸에 안내&quot;])
+  RE --&gt;|&quot;E31&quot;| RE2([&quot;작성 실패 안내&quot;])
+  RE --&gt;|&quot;그 밖&quot;| RE3([&quot;오류 화면으로 이동&quot;])
+  class U,R req
+  class UE1,UE2,UE3,RE1,RE2,RE3 err
+  class OK ok
+  classDef user fill:#1f2937,stroke:#111827,color:#ffffff
+  classDef req fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+  classDef ok fill:#dcfce7,stroke:#16a34a,color:#14532d
+  classDef err fill:#fee2e2,stroke:#dc2626,color:#7f1d1d</pre></figure><p>본문 보기: <a href="textbook-11-frontend-screens.html#2-1-제출의-순서">11장 · 2-1. 제출의 순서</a></p>
+<h4 id="백엔드-flowchart-흐름도-6">백엔드 flowchart (흐름도)</h4><p>등록도 서버에서 두 요청으로 나뉜다. 먼저 이미지를 올리는 요청이다.</p>
+<figure class="diagram"><pre class="mermaid">flowchart TD
+  S([&quot;POST /api/files/posts/images&quot;]) --&gt; T{&quot;액세스 토큰이 올바른가?&lt;br/&gt;(헤더가 있을 때)&quot;}
+  T --&gt;|아니오| E4[&quot;E04&quot;]
+  T --&gt;|예| A{&quot;요청 형식과 파일 크기가&lt;br/&gt;맞는가?&quot;}
+  A --&gt;|&quot;형식이 다름&quot;| E22[&quot;E22&quot;]
+  A --&gt;|&quot;크기 초과&quot;| E23[&quot;E23&quot;]
+  A --&gt;|예| B{&quot;로그인했는가?&quot;}
+  B --&gt;|아니오| E2[&quot;E02&quot;]
+  B --&gt;|예| C{&quot;파일이 있고&lt;br/&gt;허용한 확장자인가?&quot;}
+  C --&gt;|아니오| E21[&quot;E21&quot;]
+  C --&gt;|예| D[&quot;저장할 이름을 만듦&quot;]
+  D --&gt; F{&quot;MinIO에 저장했는가?&quot;}
+  F --&gt;|아니오| E31[&quot;E31&quot;]
+  F --&gt;|예| OK([&quot;이미지 주소 응답&quot;])
+  class E4,E22,E23,E2,E21,E31 err
+  classDef user fill:#1f2937,stroke:#111827,color:#ffffff
+  classDef req fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+  classDef ok fill:#dcfce7,stroke:#16a34a,color:#14532d
+  classDef err fill:#fee2e2,stroke:#dc2626,color:#7f1d1d</pre></figure><p>본문 보기: <a href="textbook-04-image-upload.html#2강-서비스의-처리-순서">4장 · 2강. 서비스의 처리 순서</a></p>
+<p>다음은 받은 이미지 주소로 게시글을 등록하는 요청이다.</p>
+<figure class="diagram"><pre class="mermaid">flowchart TD
+  S([&quot;POST /api/posts&quot;]) --&gt; T{&quot;액세스 토큰이&lt;br/&gt;올바른가?&lt;br/&gt;(헤더가 있을 때)&quot;}
+  T --&gt;|아니오| E4[&quot;E04&quot;]
+  T --&gt;|예| A{&quot;내용과 이미지 주소가&lt;br/&gt;비어 있지 않고&lt;br/&gt;허용 길이 이내인가?&quot;}
+  A --&gt;|아니오| E21[&quot;E21&quot;]
+  A --&gt;|예| B{&quot;로그인했는가?&quot;}
+  B --&gt;|아니오| E2[&quot;E02&quot;]
+  B --&gt;|예| C{&quot;이미지 주소가 게시글 이미지&lt;br/&gt;경로 바로 아래의&lt;br/&gt;파일 이름인가?&quot;}
+  C --&gt;|아니오| E21
+  C --&gt;|예| M{&quot;MinIO에 그 파일이 있는가?&quot;}
+  M --&gt;|&quot;없음&quot;| E21
+  M --&gt;|&quot;확인하지 못함&quot;| E31[&quot;E31&quot;]
+  M --&gt;|있음| D[&quot;저장&lt;br/&gt;(작성자는 토큰의 회원 번호)&quot;]
+  D --&gt; E[&quot;저장된 값(번호, 작성 일시)을&lt;br/&gt;다시 조회&quot;]
+  E --&gt; OK([&quot;응답&quot;])
+  class E4,E21,E2,E31 err
+  class OK ok
+  classDef user fill:#1f2937,stroke:#111827,color:#ffffff
+  classDef req fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+  classDef ok fill:#dcfce7,stroke:#16a34a,color:#14532d
+  classDef err fill:#fee2e2,stroke:#dc2626,color:#7f1d1d</pre></figure><p>본문 보기: <a href="textbook-08-post-comment-like.html#3강-게시글-등록">8장 · 3강. 게시글 등록</a></p>
+<h3 id="게시글-상세-조회">게시글 상세 조회</h3><p>로그인해야 열 수 있다. 화면은 <code>PostShow.vue</code>다.</p>
+<h4 id="swimlane-diagram-전체-길-7">Swimlane diagram (전체 길)</h4><figure class="diagram"><pre class="mermaid">swimlane-beta TB
+  subgraph U[&quot;사용자&quot;]
+    u1([&quot;게시글을 누름&quot;])
+    u2([&quot;로그인 화면을 봄&quot;])
+    u3([&quot;게시글을 봄&quot;])
+  end
+  subgraph C[&quot;클라이언트&quot;]
+    c1{&quot;로그인 상태인가?&lt;br/&gt;(라우터 가드)&quot;}
+    c2[&quot;이전 게시글을 비우고&lt;br/&gt;게시글 요청&quot;]
+    c3[&quot;화면에 표시&quot;]
+    c4[&quot;오류 화면으로 이동&lt;br/&gt;(사용자는 오류 화면을 봄)&quot;]
+    c5[&quot;로그인 화면으로 이동&quot;]
+  end
+  subgraph S[&quot;서버&quot;]
+    s1[&quot;게시글 조회 요청&quot;]
+    s2{&quot;삭제되지 않은&lt;br/&gt;게시글이 있는가?&quot;}
+    s3[&quot;게시글, 좋아요 수,&lt;br/&gt;누른 여부, 댓글 응답&quot;]
+  end
+  subgraph D[&quot;저장소&quot;]
+    d1[(&quot;데이터베이스&lt;br/&gt;게시글, 좋아요, 댓글 조회&quot;)]
+  end
+  u1 --&gt; c1
+  c1 --&gt;|아니오| c5
+  c5 --&gt; u2
+  c1 --&gt;|예| c2
+  c2 -.-&gt; s1
+  s1 -.-&gt; d1
+  d1 -.-&gt; s2
+  s2 --&gt;|예| s3
+  s3 -.-&gt; c3
+  c3 --&gt; u3
+  s2 -.-&gt;|&quot;아니오: E10&quot;| c4
+  class u1,u2,u3 user
+  class c4 err
+  classDef user fill:#1f2937,stroke:#111827,color:#ffffff
+  classDef req fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+  classDef ok fill:#dcfce7,stroke:#16a34a,color:#14532d
+  classDef err fill:#fee2e2,stroke:#dc2626,color:#7f1d1d</pre></figure><h4 id="프론트엔드-flowchart-흐름도-7">프론트엔드 flowchart (흐름도)</h4><figure class="diagram"><pre class="mermaid">flowchart TD
+  S([&quot;상세 화면을 열기&quot;]) --&gt; G{&quot;로그인 상태인가?&lt;br/&gt;(라우터 가드)&quot;}
+  G --&gt;|아니오| G1([&quot;로그인 화면으로 이동&lt;br/&gt;'로그인이 필요합니다' 안내&quot;])
+  G --&gt;|예| A[&quot;이전 게시글을 비움&lt;br/&gt;'불러오는 중...' 표시&quot;]
+  A --&gt; R[&quot;게시글 조회&lt;br/&gt;GET /api/posts/{id}&quot;]
+  R --&gt; RA{&quot;성공했는가?&quot;}
+  RA --&gt;|예| OK([&quot;게시글, 댓글 표시&lt;br/&gt;삭제 버튼은 SUPER 회원이&lt;br/&gt;본인 글일 때만 보임&quot;])
+  RA --&gt;|아니오| E([&quot;오류 화면으로 이동&lt;br/&gt;(E10이면 '존재하지 않는 게시글입니다')&quot;])
+  Z([&quot;화면을 벗어남&quot;]) --&gt; Z1[&quot;게시글을 비움&quot;]
+  class R req
+  class E err
+  class OK ok
+  classDef user fill:#1f2937,stroke:#111827,color:#ffffff
+  classDef req fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+  classDef ok fill:#dcfce7,stroke:#16a34a,color:#14532d
+  classDef err fill:#fee2e2,stroke:#dc2626,color:#7f1d1d</pre></figure><p>본문 보기: <a href="textbook-11-frontend-screens.html#4-1-상세-조회">11장 · 4-1. 상세 조회</a></p>
+<h4 id="백엔드-flowchart-흐름도-7">백엔드 flowchart (흐름도)</h4><figure class="diagram"><pre class="mermaid">flowchart TD
+  S([&quot;GET /api/posts/{id}&quot;]) --&gt; T{&quot;액세스 토큰이&lt;br/&gt;올바른가?&lt;br/&gt;(헤더가 있을 때)&quot;}
+  T --&gt;|아니오| E4[&quot;E04&quot;]
+  T --&gt;|예| A{&quot;게시글 번호가&lt;br/&gt;1 이상인가?&quot;}
+  A --&gt;|아니오| E21[&quot;E21&quot;]
+  A --&gt;|예| B{&quot;로그인했는가?&quot;}
+  B --&gt;|아니오| E2[&quot;E02&quot;]
+  B --&gt;|예| C{&quot;삭제되지 않은&lt;br/&gt;게시글이 있는가?&quot;}
+  C --&gt;|아니오| E10[&quot;E10&quot;]
+  C --&gt;|예| D[&quot;좋아요 수, 내가 누른 여부,&lt;br/&gt;댓글을 조회&quot;]
+  D --&gt; OK([&quot;게시글, 좋아요, 댓글을 응답&quot;])
+  class E4,E21,E2,E10 err
+  class OK ok
+  classDef user fill:#1f2937,stroke:#111827,color:#ffffff
+  classDef req fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+  classDef ok fill:#dcfce7,stroke:#16a34a,color:#14532d
+  classDef err fill:#fee2e2,stroke:#dc2626,color:#7f1d1d</pre></figure><p>본문 보기: <a href="textbook-08-post-comment-like.html#2강-상세-조회">8장 · 2강. 상세 조회</a></p>
+<h3 id="좋아요">좋아요</h3><p>버튼을 누를 때마다 지금의 상태를 뒤집는다. 화면은 <code>PostShow.vue</code>다.</p>
+<h4 id="swimlane-diagram-전체-길-8">Swimlane diagram (전체 길)</h4><figure class="diagram"><pre class="mermaid">swimlane-beta TB
+  subgraph U[&quot;사용자&quot;]
+    u1([&quot;좋아요 버튼을 누름&quot;])
+    u2([&quot;하트와 좋아요 수가&lt;br/&gt;바뀐 것을 봄&quot;])
+    u3([&quot;삭제된 게시글이라는&lt;br/&gt;확인창을 봄&quot;])
+  end
+  subgraph C[&quot;클라이언트&quot;]
+    c1[&quot;요청 중으로 바꿈&lt;br/&gt;(버튼을 누를 수 없음)&quot;]
+    c2[&quot;좋아요 요청&quot;]
+    c3[&quot;응답 값으로&lt;br/&gt;화면 상태를 바꿈&quot;]
+    c4[&quot;확인창 표시&quot;]
+  end
+  subgraph S[&quot;서버&quot;]
+    s1{&quot;삭제되지 않은&lt;br/&gt;게시글인가?&quot;}
+    s2[&quot;바뀐 상태와&lt;br/&gt;좋아요 수 응답&quot;]
+  end
+  subgraph D[&quot;저장소&quot;]
+    d1[(&quot;데이터베이스&lt;br/&gt;좋아요 상태를 뒤집음&lt;br/&gt;(SQL 한 번)&quot;)]
+  end
+  u1 --&gt; c1
+  c1 --&gt; c2
+  c2 -.-&gt; s1
+  s1 --&gt;|예| d1
+  d1 -.-&gt; s2
+  s2 -.-&gt; c3
+  c3 --&gt; u2
+  s1 -.-&gt;|&quot;아니오: E10&quot;| c4
+  c4 --&gt; u3
+  class u1,u2,u3 user
+  class c4 err
+  classDef user fill:#1f2937,stroke:#111827,color:#ffffff
+  classDef req fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+  classDef ok fill:#dcfce7,stroke:#16a34a,color:#14532d
+  classDef err fill:#fee2e2,stroke:#dc2626,color:#7f1d1d</pre></figure><h4 id="프론트엔드-flowchart-흐름도-8">프론트엔드 flowchart (흐름도)</h4><figure class="diagram"><pre class="mermaid">flowchart TD
+  S([&quot;좋아요 버튼&quot;]) --&gt; A[&quot;이전 안내를 지우고&lt;br/&gt;요청 중으로 바꿈&lt;br/&gt;(버튼을 누를 수 없음)&quot;]
+  A --&gt; R[&quot;좋아요&lt;br/&gt;POST /api/posts/{id}/likes&quot;]
+  R --&gt; RA{&quot;성공했는가?&quot;}
+  RA --&gt;|예| B{&quot;아직 이 상세 화면인가?&quot;}
+  B --&gt;|예| OK([&quot;응답의 눌렀는지 여부와&lt;br/&gt;좋아요 수로 바꿈&quot;])
+  B --&gt;|아니오| X([&quot;반영하지 않음&quot;])
+  RA --&gt;|아니오| E{&quot;오류 코드&quot;}
+  E --&gt;|&quot;E10&quot;| E1([&quot;'삭제된 게시글입니다.' 확인창&lt;br/&gt;확인하면 목록으로 이동&quot;])
+  E --&gt;|&quot;그 밖&quot;| E2([&quot;오류 화면으로 이동&quot;])
+  OK --&gt; F[&quot;요청 중을 끝냄&quot;]
+  X --&gt; F
+  E1 --&gt; F
+  E2 --&gt; F
+  class R req
+  class E1,E2 err
+  class OK ok
+  classDef user fill:#1f2937,stroke:#111827,color:#ffffff
+  classDef req fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+  classDef ok fill:#dcfce7,stroke:#16a34a,color:#14532d
+  classDef err fill:#fee2e2,stroke:#dc2626,color:#7f1d1d</pre></figure><p>본문 보기: <a href="textbook-11-frontend-screens.html#4-2-다시-조회하지-않고-반영">11장 · 4-2. 다시 조회하지 않고 반영</a></p>
+<h4 id="백엔드-flowchart-흐름도-8">백엔드 flowchart (흐름도)</h4><p>API는 하나이고, 지금의 상태를 뒤집는다.</p>
+<figure class="diagram"><pre class="mermaid">flowchart TD
+  S([&quot;POST /api/posts/{postId}/likes&quot;]) --&gt; T{&quot;액세스 토큰이&lt;br/&gt;올바른가?&lt;br/&gt;(헤더가 있을 때)&quot;}
+  T --&gt;|아니오| E4[&quot;E04&quot;]
+  T --&gt;|예| V{&quot;게시글 번호가&lt;br/&gt;1 이상인가?&quot;}
+  V --&gt;|아니오| E21[&quot;E21&quot;]
+  V --&gt;|예| L{&quot;로그인했는가?&quot;}
+  L --&gt;|아니오| E2[&quot;E02&quot;]
+  L --&gt;|예| A{&quot;삭제되지 않은&lt;br/&gt;게시글인가?&quot;}
+  A --&gt;|아니오| E[&quot;E10&quot;]
+  A --&gt;|예| B{&quot;이 회원의 좋아요 행이&lt;br/&gt;이미 있는가?&lt;br/&gt;(SQL 한 번으로 처리)&quot;}
+  B --&gt;|&quot;아니오 (처음)&quot;| C[&quot;행을 만들고&lt;br/&gt;좋아요 상태로 둠&quot;]
+  B --&gt;|예| D[&quot;상태를 반대로 바꿈&lt;br/&gt;(좋아요 ↔ 취소)&quot;]
+  C --&gt; Q[&quot;지금 상태와 좋아요 수를&lt;br/&gt;다시 조회&quot;]
+  D --&gt; Q
+  Q --&gt; R([&quot;바뀐 상태와&lt;br/&gt;좋아요 수를 응답&quot;])
+  classDef err fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
+  class E4,E21,E2,E err
+  classDef user fill:#1f2937,stroke:#111827,color:#ffffff
+  classDef req fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+  classDef ok fill:#dcfce7,stroke:#16a34a,color:#14532d</pre></figure><p>본문 보기: <a href="textbook-08-post-comment-like.html#6강-좋아요">8. 게시글, 댓글, 좋아요 · 6강. 좋아요</a></p>
+<h3 id="댓글-작성">댓글 작성</h3><p>화면은 <code>PostShow.vue</code>와 <code>CommentSection.vue</code>다.</p>
+<h4 id="swimlane-diagram-전체-길-9">Swimlane diagram (전체 길)</h4><figure class="diagram"><pre class="mermaid">swimlane-beta TB
+  subgraph U[&quot;사용자&quot;]
+    u1([&quot;댓글을 쓰고 등록&quot;])
+    u2([&quot;댓글이 보임&quot;])
+    u3([&quot;안내를 봄&quot;])
+    u4([&quot;삭제된 게시글이라는&lt;br/&gt;확인창을 봄&quot;])
+  end
+  subgraph C[&quot;클라이언트&quot;]
+    c1{&quot;내용이 있는가?&quot;}
+    c2[&quot;요청 중으로 바꾸고&lt;br/&gt;댓글 요청&quot;]
+    c3[&quot;댓글 목록 끝에 추가하고&lt;br/&gt;입력 칸을 비움&quot;]
+    c4[&quot;입력 칸 아래에 안내&quot;]
+    c5[&quot;확인창 표시&quot;]
+  end
+  subgraph S[&quot;서버&quot;]
+    s1{&quot;삭제되지 않은&lt;br/&gt;게시글인가?&quot;}
+    s2[&quot;작성자 정보와 함께&lt;br/&gt;다시 조회해 응답&quot;]
+  end
+  subgraph D[&quot;저장소&quot;]
+    d1[(&quot;데이터베이스&lt;br/&gt;댓글 저장&quot;)]
+  end
+  u1 --&gt; c1
+  c1 --&gt;|아니오| c4
+  c1 --&gt;|예| c2
+  c2 -.-&gt; s1
+  s1 --&gt;|예| d1
+  d1 -.-&gt; s2
+  s2 -.-&gt; c3
+  c3 --&gt; u2
+  c4 --&gt; u3
+  s1 -.-&gt;|&quot;아니오: E10&quot;| c5
+  c5 --&gt; u4
+  class u1,u2,u3,u4 user
+  class c4,c5 err
+  classDef user fill:#1f2937,stroke:#111827,color:#ffffff
+  classDef req fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+  classDef ok fill:#dcfce7,stroke:#16a34a,color:#14532d
+  classDef err fill:#fee2e2,stroke:#dc2626,color:#7f1d1d</pre></figure><h4 id="프론트엔드-flowchart-흐름도-9">프론트엔드 flowchart (흐름도)</h4><figure class="diagram"><pre class="mermaid">flowchart TD
+  S([&quot;댓글 등록 버튼&quot;]) --&gt; A[&quot;이전 안내를 지움&quot;]
+  A --&gt; B{&quot;내용이 비어 있지 않은가?&lt;br/&gt;(공백만 있어도 빈 것)&quot;}
+  B --&gt;|아니오| X([&quot;입력 칸 아래에 안내하고 멈춤&quot;])
+  B --&gt;|예| C[&quot;요청 중으로 바꿈&quot;]
+  C --&gt; R[&quot;댓글 작성&lt;br/&gt;POST /api/posts/{id}/comments&quot;]
+  R --&gt; RA{&quot;성공했는가?&quot;}
+  RA --&gt;|예| OK([&quot;댓글 목록 끝에 추가하고&lt;br/&gt;입력 칸을 비움&quot;])
+  RA --&gt;|아니오| E{&quot;오류 코드&quot;}
+  E --&gt;|&quot;E21&quot;| E1([&quot;입력 칸 아래에 안내&quot;])
+  E --&gt;|&quot;E10&quot;| E2([&quot;'삭제된 게시글입니다.' 확인창&lt;br/&gt;확인하면 목록으로 이동&quot;])
+  E --&gt;|&quot;그 밖&quot;| E3([&quot;오류 화면으로 이동&quot;])
+  OK --&gt; F[&quot;요청 중을 끝냄&quot;]
+  E1 --&gt; F
+  E2 --&gt; F
+  E3 --&gt; F
+  class R req
+  class E1,E2,E3 err
+  class OK ok
+  classDef user fill:#1f2937,stroke:#111827,color:#ffffff
+  classDef req fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+  classDef ok fill:#dcfce7,stroke:#16a34a,color:#14532d
+  classDef err fill:#fee2e2,stroke:#dc2626,color:#7f1d1d</pre></figure><p>본문 보기: <a href="textbook-11-frontend-screens.html#4-2-다시-조회하지-않고-반영">11장 · 4-2. 다시 조회하지 않고 반영</a></p>
+<h4 id="백엔드-flowchart-흐름도-9">백엔드 flowchart (흐름도)</h4><figure class="diagram"><pre class="mermaid">flowchart TD
+  S([&quot;POST /api/posts/{postId}/comments&quot;]) --&gt; T{&quot;액세스 토큰이&lt;br/&gt;올바른가?&lt;br/&gt;(헤더가 있을 때)&quot;}
+  T --&gt;|아니오| E4[&quot;E04&quot;]
+  T --&gt;|예| A{&quot;게시글 번호와&lt;br/&gt;내용 형식이 맞는가?&quot;}
+  A --&gt;|아니오| E21[&quot;E21&quot;]
+  A --&gt;|예| B{&quot;로그인했는가?&quot;}
+  B --&gt;|아니오| E2[&quot;E02&quot;]
+  B --&gt;|예| C{&quot;삭제되지 않은&lt;br/&gt;게시글이 있는가?&quot;}
+  C --&gt;|아니오| E10[&quot;E10&quot;]
+  C --&gt;|예| D[&quot;댓글 저장&lt;br/&gt;(작성자는 토큰의 회원 번호)&quot;]
+  D --&gt; E[&quot;작성자 정보와 함께&lt;br/&gt;다시 조회&quot;]
+  E --&gt; OK([&quot;댓글을 응답&quot;])
+  class E4,E21,E2,E10 err
+  class OK ok
+  classDef user fill:#1f2937,stroke:#111827,color:#ffffff
+  classDef req fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+  classDef ok fill:#dcfce7,stroke:#16a34a,color:#14532d
+  classDef err fill:#fee2e2,stroke:#dc2626,color:#7f1d1d</pre></figure><p>본문 보기: <a href="textbook-08-post-comment-like.html#5강-댓글">8장 · 5강. 댓글</a></p>
+<h3 id="게시글-삭제">게시글 삭제</h3><p>삭제 버튼은 편의일 뿐이고, 실제 권한은 서버가 확인한다. 화면은 <code>PostShow.vue</code>다.</p>
+<h4 id="swimlane-diagram-전체-길-10">Swimlane diagram (전체 길)</h4><figure class="diagram"><pre class="mermaid">swimlane-beta TB
+  subgraph U[&quot;사용자&quot;]
+    u1([&quot;삭제 버튼을 누름&quot;])
+    u2([&quot;삭제를 확인&quot;])
+    u3([&quot;게시글 목록을 봄&quot;])
+  end
+  subgraph C[&quot;클라이언트&quot;]
+    c1[&quot;확인창 표시&quot;]
+    c2[&quot;삭제 요청&quot;]
+    c3[&quot;목록으로 이동&quot;]
+    c4[&quot;삭제 권한이 없다는&lt;br/&gt;안내 표시&quot;]
+    c5[&quot;삭제된 게시글이라는&lt;br/&gt;확인창 표시&quot;]
+  end
+  subgraph S[&quot;서버&quot;]
+    s1{&quot;삭제 권한과&lt;br/&gt;대상이 맞는가?&quot;}
+    s2[&quot;성공 응답&quot;]
+  end
+  subgraph D[&quot;저장소&quot;]
+    d1[(&quot;데이터베이스&lt;br/&gt;댓글, 좋아요, 게시글을&lt;br/&gt;함께 숨김&quot;)]
+  end
+  u1 --&gt; c1
+  c1 --&gt; u2
+  u2 --&gt; c2
+  c2 -.-&gt; s1
+  s1 --&gt;|예| d1
+  d1 -.-&gt; s2
+  s2 -.-&gt; c3
+  c3 --&gt; u3
+  s1 -.-&gt;|&quot;권한 없음: E03&quot;| c4
+  s1 -.-&gt;|&quot;없음: E10&quot;| c5
+  class u1,u2,u3 user
+  class c4,c5 err
+  classDef user fill:#1f2937,stroke:#111827,color:#ffffff
+  classDef req fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+  classDef ok fill:#dcfce7,stroke:#16a34a,color:#14532d
+  classDef err fill:#fee2e2,stroke:#dc2626,color:#7f1d1d</pre></figure><h4 id="프론트엔드-flowchart-흐름도-10">프론트엔드 flowchart (흐름도)</h4><figure class="diagram"><pre class="mermaid">flowchart TD
+  S([&quot;삭제 버튼&lt;br/&gt;(SUPER 회원이 본인 글일 때만 보임)&quot;]) --&gt; A[&quot;'정말 삭제하시겠습니까?' 확인창&quot;]
+  A --&gt; B{&quot;삭제를 눌렀는가?&quot;}
+  B --&gt;|&quot;취소&quot;| X([&quot;확인창을 닫음&quot;])
+  B --&gt;|&quot;삭제&quot;| C[&quot;확인창을 닫고 이전 안내를 지움&lt;br/&gt;요청 중으로 바꿈&quot;]
+  C --&gt; R[&quot;게시글 삭제&lt;br/&gt;DELETE /api/posts/{id}&quot;]
+  R --&gt; RA{&quot;성공했는가?&quot;}
+  RA --&gt;|예| OK([&quot;게시글 목록으로 이동&quot;])
+  RA --&gt;|아니오| E{&quot;오류 코드&quot;}
+  E --&gt;|&quot;E03&quot;| E1([&quot;'삭제할 권한이 없습니다.' 안내&quot;])
+  E --&gt;|&quot;E10&quot;| E2([&quot;'삭제된 게시글입니다.' 확인창&lt;br/&gt;확인하면 목록으로 이동&quot;])
+  E --&gt;|&quot;그 밖&quot;| E3([&quot;오류 화면으로 이동&quot;])
+  class R req
+  class E1,E2,E3 err
+  class OK ok
+  classDef user fill:#1f2937,stroke:#111827,color:#ffffff
+  classDef req fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+  classDef ok fill:#dcfce7,stroke:#16a34a,color:#14532d
+  classDef err fill:#fee2e2,stroke:#dc2626,color:#7f1d1d</pre></figure><p>본문 보기: <a href="textbook-11-frontend-screens.html#4-4-확인창">11장 · 4-4. 확인창</a></p>
+<h4 id="백엔드-flowchart-흐름도-10">백엔드 flowchart (흐름도)</h4><p>로그인과 역할은 메서드 선언이, 대상과 작성자는 서비스가 확인한다.</p>
+<figure class="diagram"><pre class="mermaid">flowchart TD
+  S([&quot;DELETE /api/posts/{id}&quot;]) --&gt; T{&quot;액세스 토큰이&lt;br/&gt;올바른가?&lt;br/&gt;(헤더가 있을 때)&quot;}
+  T --&gt;|아니오| E4[&quot;E04&quot;]
+  T --&gt;|예| V{&quot;게시글 번호가&lt;br/&gt;1 이상인가?&quot;}
+  V --&gt;|아니오| E21[&quot;E21&quot;]
+  V --&gt;|예| A{&quot;로그인했는가?&quot;}
+  A --&gt;|아니오| E2[&quot;E02&quot;]
+  A --&gt;|예| B{&quot;SUPER 회원인가?&quot;}
+  B --&gt;|아니오| E3[&quot;E03&quot;]
+  B --&gt;|예| C{&quot;삭제되지 않은&lt;br/&gt;게시글이 있는가?&quot;}
+  C --&gt;|아니오| E10[&quot;E10&quot;]
+  C --&gt;|예| D{&quot;내가 쓴 게시글인가?&quot;}
+  D --&gt;|아니오| E3
+  D --&gt;|예| OK([&quot;댓글, 좋아요, 게시글을&lt;br/&gt;함께 숨김&quot;])
+  classDef err fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
+  class E4,E21,E2,E3,E10 err
+  classDef user fill:#1f2937,stroke:#111827,color:#ffffff
+  classDef req fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+  classDef ok fill:#dcfce7,stroke:#16a34a,color:#14532d</pre></figure><p>본문 보기: <a href="textbook-07-authorization.html#4강-작성자-확인">7. 인가 · 4강. 작성자 확인</a></p>
+<h3 id="댓글-삭제">댓글 삭제</h3><p>게시글 삭제와 같은 방식이다. 화면은 <code>PostShow.vue</code>와 <code>CommentSection.vue</code>다.</p>
+<h4 id="swimlane-diagram-전체-길-11">Swimlane diagram (전체 길)</h4><figure class="diagram"><pre class="mermaid">swimlane-beta TB
+  subgraph U[&quot;사용자&quot;]
+    u1([&quot;댓글의 삭제 버튼을 누름&quot;])
+    u2([&quot;삭제를 확인&quot;])
+    u3([&quot;댓글이 사라진 것을 봄&quot;])
+  end
+  subgraph C[&quot;클라이언트&quot;]
+    c1[&quot;확인창 표시&quot;]
+    c2[&quot;삭제 요청&quot;]
+    c3[&quot;목록에서 댓글을 뺌&quot;]
+    c4[&quot;삭제 권한이 없다는&lt;br/&gt;안내 표시&quot;]
+    c5[&quot;존재하지 않는 댓글이라는&lt;br/&gt;안내를 표시하고&lt;br/&gt;목록에서 댓글을 뺌&quot;]
+  end
+  subgraph S[&quot;서버&quot;]
+    s1{&quot;삭제 권한과&lt;br/&gt;대상이 맞는가?&quot;}
+    s2[&quot;성공 응답&quot;]
+  end
+  subgraph D[&quot;저장소&quot;]
+    d1[(&quot;데이터베이스&lt;br/&gt;댓글을 숨김&quot;)]
+  end
+  u1 --&gt; c1
+  c1 --&gt; u2
+  u2 --&gt; c2
+  c2 -.-&gt; s1
+  s1 --&gt;|예| d1
+  d1 -.-&gt; s2
+  s2 -.-&gt; c3
+  c3 --&gt; u3
+  s1 -.-&gt;|&quot;권한 없음: E03&quot;| c4
+  s1 -.-&gt;|&quot;없음: E10&quot;| c5
+  class u1,u2,u3 user
+  class c4,c5 err
+  classDef user fill:#1f2937,stroke:#111827,color:#ffffff
+  classDef req fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+  classDef ok fill:#dcfce7,stroke:#16a34a,color:#14532d
+  classDef err fill:#fee2e2,stroke:#dc2626,color:#7f1d1d</pre></figure><h4 id="프론트엔드-flowchart-흐름도-11">프론트엔드 flowchart (흐름도)</h4><figure class="diagram"><pre class="mermaid">flowchart TD
+  S([&quot;댓글의 삭제 버튼&lt;br/&gt;(SUPER 회원이 본인 댓글일 때만 보임)&quot;]) --&gt; A[&quot;'정말 삭제하시겠습니까?' 확인창&quot;]
+  A --&gt; B{&quot;삭제를 눌렀는가?&quot;}
+  B --&gt;|&quot;취소&quot;| X([&quot;확인창을 닫음&quot;])
+  B --&gt;|&quot;삭제&quot;| C[&quot;확인창을 닫고 이전 안내를 지움&lt;br/&gt;요청 중으로 바꿈&quot;]
+  C --&gt; R[&quot;댓글 삭제&lt;br/&gt;DELETE /api/comments/{id}&quot;]
+  R --&gt; RA{&quot;성공했는가?&quot;}
+  RA --&gt;|예| OK([&quot;목록에서 댓글을 뺌&quot;])
+  RA --&gt;|아니오| E{&quot;오류 코드&quot;}
+  E --&gt;|&quot;E10&quot;| E1([&quot;'존재하지 않는 댓글입니다.' 안내&lt;br/&gt;목록에서 댓글을 뺌&quot;])
+  E --&gt;|&quot;E03&quot;| E2([&quot;'삭제할 권한이 없습니다.' 안내&quot;])
+  E --&gt;|&quot;그 밖&quot;| E3([&quot;오류 화면으로 이동&quot;])
+  class R req
+  class E1,E2,E3 err
+  class OK ok
+  classDef user fill:#1f2937,stroke:#111827,color:#ffffff
+  classDef req fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+  classDef ok fill:#dcfce7,stroke:#16a34a,color:#14532d
+  classDef err fill:#fee2e2,stroke:#dc2626,color:#7f1d1d</pre></figure><p>본문 보기: <a href="textbook-11-frontend-screens.html#4-4-확인창">11장 · 4-4. 확인창</a></p>
+<h4 id="백엔드-flowchart-흐름도-11">백엔드 flowchart (흐름도)</h4><figure class="diagram"><pre class="mermaid">flowchart TD
+  S([&quot;DELETE /api/comments/{id}&quot;]) --&gt; T{&quot;액세스 토큰이&lt;br/&gt;올바른가?&lt;br/&gt;(헤더가 있을 때)&quot;}
+  T --&gt;|아니오| E4[&quot;E04&quot;]
+  T --&gt;|예| A{&quot;댓글 번호가&lt;br/&gt;1 이상인가?&quot;}
+  A --&gt;|아니오| E21[&quot;E21&quot;]
+  A --&gt;|예| B{&quot;로그인했는가?&quot;}
+  B --&gt;|아니오| E2[&quot;E02&quot;]
+  B --&gt;|예| R{&quot;SUPER 회원인가?&quot;}
+  R --&gt;|아니오| E3[&quot;E03&quot;]
+  R --&gt;|예| C{&quot;삭제되지 않은&lt;br/&gt;댓글이 있는가?&quot;}
+  C --&gt;|아니오| E10[&quot;E10&quot;]
+  C --&gt;|예| D{&quot;내가 쓴 댓글인가?&quot;}
+  D --&gt;|아니오| E3
+  D --&gt;|예| OK([&quot;댓글을 숨김&quot;])
+  class E4,E21,E2,E3,E10 err
+  class OK ok
+  classDef user fill:#1f2937,stroke:#111827,color:#ffffff
+  classDef req fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+  classDef ok fill:#dcfce7,stroke:#16a34a,color:#14532d
+  classDef err fill:#fee2e2,stroke:#dc2626,color:#7f1d1d</pre></figure><p>본문 보기: <a href="textbook-08-post-comment-like.html#5강-댓글">8장 · 5강. 댓글</a>, <a href="textbook-07-authorization.html#4강-작성자-확인">7장 · 4강. 작성자 확인</a></p>
+</section>
+<section class="part"><h2 id="공통-처리">공통 처리</h2><p>기능 하나에 속하지 않고 여러 기능이 함께 거치는 처리다. 그림 아래의 <strong>본문 보기</strong>로 설명이 있는 곳을 열 수 있다.</p>
+<h3 id="프론트엔드의-공통-처리">프론트엔드의 공통 처리</h3><p>화면(브라우저)에서 여러 기능이 함께 거치는 처리다.</p>
+<h4 id="요청을-보내기-전의-갱신-확인">요청을 보내기 전의 갱신 확인</h4><p>만료됐거나 5분 이하로 남았으면 먼저 갱신하고, 실패하면 요청을 보내지 않는다.</p>
+<figure class="diagram"><pre class="mermaid">flowchart TD
+  A[&quot;요청을 보내려 함&lt;br/&gt;(갱신 요청은 제외)&quot;] --&gt; B{&quot;로그인 상태이고&lt;br/&gt;만료됐거나 5분 이하?&quot;}
+  B --&gt;|아니오| S[&quot;요청 보내기&quot;]
+  B --&gt;|예| R[&quot;갱신&quot;]
+  R --&gt;|성공| S
+  R --&gt;|실패| X[&quot;원래 요청을 보내지 않음&lt;br/&gt;로그인 화면과 안내&quot;]
+  classDef user fill:#1f2937,stroke:#111827,color:#ffffff
+  classDef req fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+  classDef ok fill:#dcfce7,stroke:#16a34a,color:#14532d
+  classDef err fill:#fee2e2,stroke:#dc2626,color:#7f1d1d</pre></figure><p>본문 보기: <a href="textbook-10-frontend-auth.html#2-2-요청을-보내기-전">10. API 요청과 로그인 상태 · 2-2. 요청을 보내기 전</a></p>
+<h4 id="갱신은-한-번에-하나만">갱신은 한 번에 하나만</h4><p>여러 요청이 동시에 갱신을 불러도 서버에는 갱신 요청을 한 번만 보낸다.</p>
+<figure class="diagram"><pre class="mermaid">flowchart TD
+  S([&quot;갱신이 필요함&quot;]) --&gt; A{&quot;진행 중인 갱신 요청이&lt;br/&gt;이미 있는가?&quot;}
+  A --&gt;|예| W([&quot;새로 보내지 않고&lt;br/&gt;진행 중인 요청의 결과를 기다림&quot;])
+  A --&gt;|아니오| R[&quot;서버에 갱신 요청을 보냄&quot;]
+  R --&gt; B{&quot;성공했는가?&quot;}
+  B --&gt;|예| OK[&quot;새 토큰과 회원 정보를 저장&lt;br/&gt;로그인 상태&quot;]
+  B --&gt;|아니오| NO[&quot;로그인 상태를 비움&quot;]
+  OK --&gt; F([&quot;갱신을 시도했다고 기록하고&lt;br/&gt;진행 중 표시를 지움&quot;])
+  NO --&gt; F
+  classDef err fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
+  class NO err
+  classDef user fill:#1f2937,stroke:#111827,color:#ffffff
+  classDef req fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+  classDef ok fill:#dcfce7,stroke:#16a34a,color:#14532d</pre></figure><p>본문 보기: <a href="textbook-10-frontend-auth.html#1-3-갱신-한-번에-하나만">10. API 요청과 로그인 상태 · 1-3. 갱신: 한 번에 하나만</a></p>
+<h4 id="응답-인터셉터">응답 인터셉터</h4><p>오류 응답이 E02, E04이면 로그인이 끝난 것으로 보고 로그인 화면으로 보낸다.</p>
+<figure class="diagram"><pre class="mermaid">flowchart TD
+  S([&quot;서버에서 오류 응답을 받음&quot;]) --&gt; A{&quot;오류 코드가&lt;br/&gt;E02 또는 E04인가?&quot;}
+  A --&gt;|아니오| P([&quot;그대로 요청한 곳으로 넘김&lt;br/&gt;화면의 catch가 처리&quot;])
+  A --&gt;|예| B{&quot;로그인, 갱신, 로그아웃&lt;br/&gt;요청인가?&quot;}
+  B --&gt;|예| P
+  B --&gt;|아니오| C[&quot;로그인 상태를 비우고&lt;br/&gt;로그인 화면으로 이동&quot;]
+  C --&gt; D([&quot;'이미 처리함' 표시를 붙여&lt;br/&gt;요청한 곳으로 넘김&quot;])
+  classDef user fill:#1f2937,stroke:#111827,color:#ffffff
+  classDef req fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+  classDef ok fill:#dcfce7,stroke:#16a34a,color:#14532d
+  classDef err fill:#fee2e2,stroke:#dc2626,color:#7f1d1d</pre></figure><p>본문 보기: <a href="textbook-10-frontend-auth.html#3강-응답-인터셉터">10. API 요청과 로그인 상태 · 3강. 응답 인터셉터</a></p>
+<h4 id="오류를-받았을-때의-처리">오류를 받았을 때의 처리</h4><p>이미 처리된 로그인 오류는 건너뛰고, 화면에서 정한 코드만 화면 안에 안내하고, 나머지는 오류 화면으로 보낸다.</p>
+<figure class="diagram"><pre class="mermaid">flowchart TD
+  E[&quot;요청에서 오류를 받음&quot;] --&gt; A{&quot;로그인 필요·만료로&lt;br/&gt;이미 처리됨?&quot;}
+  A --&gt;|예| N[&quot;화면은 아무것도 하지 않음&quot;]
+  A --&gt;|아니오| B{&quot;이 화면에서 정한&lt;br/&gt;오류 코드?&quot;}
+  B --&gt;|예| G[&quot;화면 안에 안내&quot;]
+  B --&gt;|아니오| P[&quot;오류 화면으로 이동&quot;]
+  classDef user fill:#1f2937,stroke:#111827,color:#ffffff
+  classDef req fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+  classDef ok fill:#dcfce7,stroke:#16a34a,color:#14532d
+  classDef err fill:#fee2e2,stroke:#dc2626,color:#7f1d1d</pre></figure><p>본문 보기: <a href="textbook-11-frontend-screens.html#1-1-원칙">11. 화면 · 1-1. 원칙</a></p>
+<h4 id="입력-화면의-제출-순서">입력 화면의 제출 순서</h4><p>로그인, 가입, 작성 화면이 제출 버튼을 눌렀을 때 거치는 단계다.</p>
+<figure class="diagram"><pre class="mermaid">flowchart TD
+  S([&quot;제출 버튼&quot;]) --&gt; A{&quot;요청 중인가?&quot;}
+  A --&gt;|예| X1([&quot;아무것도 하지 않음&quot;])
+  A --&gt;|아니오| B[&quot;이전 안내를 지움&quot;]
+  B --&gt; C{&quot;화면에서 확인한&lt;br/&gt;입력 값이 맞는가?&quot;}
+  C --&gt;|아니오| X2([&quot;칸 아래에 안내하고 멈춤&quot;])
+  C --&gt;|예| D[&quot;요청 중으로 바꿈&lt;br/&gt;(버튼을 누를 수 없음)&quot;]
+  D --&gt; E[&quot;서버에 요청&lt;br/&gt;(가입과 작성은 이미지를 먼저 올림)&quot;]
+  E --&gt;|성공| OK([&quot;다음 화면으로 이동&quot;])
+  E --&gt;|&quot;화면에서 정한 오류 코드&quot;| G([&quot;화면 안에 안내&quot;])
+  E --&gt;|&quot;그 밖의 오류&quot;| P([&quot;오류 화면으로 이동&quot;])
+  OK --&gt; F[&quot;요청 중을 끝냄&quot;]
+  G --&gt; F
+  P --&gt; F
+  classDef user fill:#1f2937,stroke:#111827,color:#ffffff
+  classDef req fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+  classDef ok fill:#dcfce7,stroke:#16a34a,color:#14532d
+  classDef err fill:#fee2e2,stroke:#dc2626,color:#7f1d1d</pre></figure><p>본문 보기: <a href="textbook-11-frontend-screens.html#2-1-제출의-순서">11. 화면 · 2-1. 제출의 순서</a></p>
+<h4 id="화면-전환">화면 전환</h4><p>화면에서 다른 화면으로 가는 길이다.</p>
+<figure class="diagram"><pre class="mermaid">flowchart TD
+  A[&quot;로그인&lt;br/&gt;SCR-AUTH-01&quot;] --&gt;|&quot;회원가입 링크&quot;| U[&quot;회원가입&lt;br/&gt;SCR-USER-01&quot;]
+  U --&gt;|&quot;가입 성공, 로그인 링크&quot;| A
+  A --&gt;|&quot;로그인 성공&quot;| L[&quot;게시글 목록&lt;br/&gt;SCR-POST-01&quot;]
+  L --&gt;|&quot;이미지 (비로그인)&quot;| A
+  L --&gt;|&quot;이미지 (로그인)&quot;| S[&quot;게시글 상세&lt;br/&gt;SCR-POST-02&quot;]
+  S --&gt;|&quot;삭제 성공, 삭제된 게시글 확인&quot;| L
+  W[&quot;게시글 작성&lt;br/&gt;SCR-POST-03&quot;] --&gt;|&quot;등록 성공&quot;| S
+  E[&quot;오류&lt;br/&gt;SCR-COM-01&quot;] --&gt;|&quot;메인으로&quot;| L
+  classDef user fill:#1f2937,stroke:#111827,color:#ffffff
+  classDef req fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+  classDef ok fill:#dcfce7,stroke:#16a34a,color:#14532d
+  classDef err fill:#fee2e2,stroke:#dc2626,color:#7f1d1d</pre></figure><p>본문 보기: <a href="06-screen-design.html#5-화면-전환">화면 설계서 · 5. 화면 전환</a></p>
+<h3 id="백엔드의-공통-처리">백엔드의 공통 처리</h3><p>API 서버에서 여러 기능이 함께 거치는 처리다.</p>
+<h4 id="요청이-지나가는-길">요청이 지나가는 길</h4><p>요청은 필터, 컨트롤러, 서비스, 매퍼를 거쳐 데이터베이스로 가고, 오류는 한곳에서 응답한다.</p>
+<figure class="diagram"><pre class="mermaid">flowchart TD
+  R[&quot;HTTP 요청&quot;] --&gt; F[&quot;필터&lt;br/&gt;토큰 확인&quot;]
+  F --&gt;|&quot;잘못된 토큰&quot;| E4[&quot;필터가 E04 응답&quot;]
+  F --&gt; C[&quot;Controller&lt;br/&gt;입력 검증, 권한 확인&quot;]
+  C --&gt; S[&quot;Service&lt;br/&gt;업무 규칙, 트랜잭션&quot;]
+  S --&gt; M[&quot;Mapper&lt;br/&gt;SQL&quot;]
+  M --&gt; D[(&quot;데이터베이스&quot;)]
+  C -.-&gt;|예외| H[&quot;GlobalExceptionHandler&lt;br/&gt;오류 응답&quot;]
+  S -.-&gt;|예외| H
+  M -.-&gt;|예외| H
+  classDef user fill:#1f2937,stroke:#111827,color:#ffffff
+  classDef req fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+  classDef ok fill:#dcfce7,stroke:#16a34a,color:#14532d
+  classDef err fill:#fee2e2,stroke:#dc2626,color:#7f1d1d</pre></figure><p>본문 보기: <a href="textbook-02-backend-structure.html#1-1-요청이-지나가는-길">2. 백엔드 구조와 공통 처리 · 1-1. 요청이 지나가는 길</a></p>
+<h4 id="이미지-올리기의-처리-순서">이미지 올리기의 처리 순서</h4><p>파일을 검사하고, 이름을 만들고, 저장한 뒤 주소를 돌려준다.</p>
+<figure class="diagram"><pre class="mermaid">flowchart LR
+  A[&quot;파일 검사&lt;br/&gt;확장자&quot;] --&gt; B[&quot;이름 만들기&quot;] --&gt; C[&quot;MinIO에 저장&quot;] --&gt; D[&quot;이미지 주소&lt;br/&gt;응답&quot;]
+  A --&gt;|&quot;검사 실패&quot;| X[&quot;E21&quot;]
+  C --&gt;|&quot;저장 실패&quot;| Y[&quot;E31&quot;]
+  classDef user fill:#1f2937,stroke:#111827,color:#ffffff
+  classDef req fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+  classDef ok fill:#dcfce7,stroke:#16a34a,color:#14532d
+  classDef err fill:#fee2e2,stroke:#dc2626,color:#7f1d1d</pre></figure><p>본문 보기: <a href="textbook-04-image-upload.html#2강-서비스의-처리-순서">4. 이미지 올리기 · 2강. 서비스의 처리 순서</a></p>
+<h4 id="토큰-필터">토큰 필터</h4><p>토큰이 없으면 그대로 통과시키고, 있으면 검사한다. 잘못된 토큰은 여기서 바로 거부한다.</p>
+<figure class="diagram"><pre class="mermaid">flowchart TD
+  S([&quot;요청&quot;]) --&gt; A{&quot;토큰을 검사하지 않는&lt;br/&gt;경로인가?&lt;br/&gt;(로그인, 갱신)&quot;}
+  A --&gt;|예| P([&quot;필터를 거치지 않고 다음으로&quot;])
+  A --&gt;|아니오| B{&quot;Authorization 헤더에&lt;br/&gt;Bearer 토큰이 있는가?&quot;}
+  B --&gt;|아니오| N([&quot;로그인하지 않은 상태로 다음으로&lt;br/&gt;막을지는 권한 선언이 판단&quot;])
+  B --&gt;|예| C{&quot;올바른 토큰인가?&quot;}
+  C --&gt;|아니오| E[&quot;E04로 바로 응답&quot;]
+  C --&gt;|예| D([&quot;회원 번호와 역할을 저장하고&lt;br/&gt;로그인한 상태로 다음으로&quot;])
+  classDef err fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
+  class E err
+  classDef user fill:#1f2937,stroke:#111827,color:#ffffff
+  classDef req fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+  classDef ok fill:#dcfce7,stroke:#16a34a,color:#14532d</pre></figure><p>본문 보기: <a href="textbook-07-authorization.html#2-1-처리">7. 인가 · 2-1. 처리</a></p>
+<h4 id="요청을-확인하는-순서-인가">요청을 확인하는 순서 (인가)</h4><p>한 요청이 여러 조건에 걸리면 먼저 확인하는 것의 오류가 응답된다.</p>
+<figure class="diagram"><pre class="mermaid">flowchart TD
+  A[&quot;① 액세스 토큰&quot;] --&gt;|&quot;잘못됐으면 E04&quot;| X1[&quot;거부&quot;]
+  A --&gt;|통과| B[&quot;② 입력 값의 형식&quot;]
+  B --&gt;|&quot;틀리면 E21&quot;| X1
+  B --&gt;|통과| C[&quot;③ 로그인&quot;]
+  C --&gt;|&quot;토큰이 없으면 E02&quot;| X1
+  C --&gt;|통과| D[&quot;④ 역할&quot;]
+  D --&gt;|&quot;아니면 E03&quot;| X1
+  D --&gt;|통과| E[&quot;⑤ 대상과 작성자&quot;]
+  E --&gt;|&quot;E10 또는 E03&quot;| X1
+  E --&gt;|통과| OK[&quot;처리&quot;]
+  classDef user fill:#1f2937,stroke:#111827,color:#ffffff
+  classDef req fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+  classDef ok fill:#dcfce7,stroke:#16a34a,color:#14532d
+  classDef err fill:#fee2e2,stroke:#dc2626,color:#7f1d1d</pre></figure><p>본문 보기: <a href="textbook-07-authorization.html#5강-확인하는-순서">7. 인가 · 5강. 확인하는 순서</a></p>
+<h4 id="게시글을-함께-삭제하기">게시글을 함께 삭제하기</h4><p>댓글, 좋아요, 게시글을 한 트랜잭션에서 숨긴다.</p>
+<figure class="diagram"><pre class="mermaid">flowchart LR
+  subgraph T[&quot;하나의 트랜잭션: 모두 성공하거나 모두 취소&quot;]
+    A[&quot;댓글 숨김&quot;] --&gt; B[&quot;좋아요 숨김&quot;] --&gt; C[&quot;게시글 숨김&quot;]
+  end
+  classDef user fill:#1f2937,stroke:#111827,color:#ffffff
+  classDef req fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+  classDef ok fill:#dcfce7,stroke:#16a34a,color:#14532d
+  classDef err fill:#fee2e2,stroke:#dc2626,color:#7f1d1d</pre></figure><p>본문 보기: <a href="textbook-08-post-comment-like.html#4강-함께-삭제하기">8. 게시글, 댓글, 좋아요 · 4강. 함께 삭제하기</a></p>
+<h4 id="요청을-확인하는-순서-api-공통">요청을 확인하는 순서 (API 공통)</h4><p>여러 조건에 걸릴 때 먼저 확인하는 것의 오류가 응답된다.</p>
+<figure class="diagram"><pre class="mermaid">flowchart TD
+  A[&quot;① 액세스 토큰&lt;br/&gt;E04&quot;] --&gt; B[&quot;② 요청 형식과 입력 값&lt;br/&gt;E22, E21, E23&quot;] --&gt; C[&quot;③ 로그인&lt;br/&gt;E02&quot;] --&gt; D[&quot;④ 역할&lt;br/&gt;E03&quot;] --&gt; E[&quot;⑤ 비로그인 전용&lt;br/&gt;E05&quot;] --&gt; F[&quot;⑥ 파일 올리기의 파일 확인&lt;br/&gt;E21&quot;] --&gt; G[&quot;⑦ 업무 규칙&lt;br/&gt;대상, 작성자, 중복&quot;]
+  classDef user fill:#1f2937,stroke:#111827,color:#ffffff
+  classDef req fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+  classDef ok fill:#dcfce7,stroke:#16a34a,color:#14532d
+  classDef err fill:#fee2e2,stroke:#dc2626,color:#7f1d1d</pre></figure><p>본문 보기: <a href="05-api-design.html#35-공통-규칙">API 설계서 · 3.5 공통 규칙</a></p>
+<h3 id="설계서의-sequence-diagram-시퀀스-다이어그램">설계서의 sequence diagram (시퀀스 다이어그램)</h3><p>아키텍처 설계서의 주요 흐름이다. 참여자마다 세로 선을 두고 주고받는 메시지를 시간 순서로 그린 그림이다.</p>
+<h4 id="로그인-로그인-상태-갱신-로그아웃">로그인, 로그인 상태 갱신, 로그아웃</h4><figure class="diagram"><pre class="mermaid">sequenceDiagram
+  participant C as 웹 클라이언트
+  participant S as API 서버
+  participant D as 데이터베이스
+  C-&gt;&gt;S: 이메일, 비밀번호로 로그인
+  S-&gt;&gt;S: 입력 형식 확인
+  alt 형식이 맞지 않음
+    S--&gt;&gt;C: 입력 오류
+  else 형식이 맞음
+    S-&gt;&gt;D: 계정 조회
+    S-&gt;&gt;S: 비밀번호 확인
+    alt 계정이 없거나 비밀번호가 틀림
+      S--&gt;&gt;C: 로그인 실패
+    else 일치함
+      S-&gt;&gt;S: 토큰 발급
+      S-&gt;&gt;D: 리프레시 토큰 저장
+      S--&gt;&gt;C: 액세스 토큰과 회원 정보(본문), 리프레시 토큰(쿠키)
+    end
+  end
+  Note over C,S: 갱신 시점은 POL-AUTH-05를 따른다
+  C-&gt;&gt;S: 갱신 요청(쿠키의 리프레시 토큰)
+  S-&gt;&gt;S: 토큰의 서명, 만료, 용도 확인
+  S-&gt;&gt;D: 계정 조회, 저장한 리프레시 토큰과 비교
+  S-&gt;&gt;S: 계정의 지금 역할로 새 토큰 발급
+  S-&gt;&gt;D: 저장한 값이 이번에 사용한 토큰일 때만 새 토큰으로 교체
+  alt 확인과 교체에 모두 성공
+    S--&gt;&gt;C: 새 액세스 토큰과 회원 정보(본문), 새 리프레시 토큰(쿠키)
+  else 하나라도 실패
+    S--&gt;&gt;C: 로그인 정보 오류
+  end
+  C-&gt;&gt;S: 로그아웃(액세스 토큰)
+  S-&gt;&gt;D: 로그아웃한 로그인의 리프레시 토큰을 갱신에 쓸 수 없게 처리
+  S--&gt;&gt;C: 쿠키 삭제</pre></figure><p>본문 보기: <a href="03-architecture-design.html#로그인-로그인-상태-갱신-로그아웃">아키텍처 설계서 · 로그인, 로그인 상태 갱신, 로그아웃</a></p>
+<h4 id="요청의-토큰과-권한-확인">요청의 토큰과 권한 확인</h4><figure class="diagram"><pre class="mermaid">sequenceDiagram
+  participant C as 웹 클라이언트
+  participant S as API 서버
+  participant D as 데이터베이스
+  C-&gt;&gt;S: 요청(로그인한 상태면 액세스 토큰 포함)
+  Note over S: 아래 조건은 위에서부터 차례로 확인한다
+  alt 액세스 토큰이 있지만 서명, 만료, 용도가 잘못됨
+    S--&gt;&gt;C: 로그인 정보 오류
+  else 입력 값의 형식이 틀림
+    S--&gt;&gt;C: 입력 오류
+  else 로그인이 필요한 기능인데 토큰이 없음
+    S--&gt;&gt;C: 로그인 필요
+  else 필요한 역할이 아님
+    S--&gt;&gt;C: 권한 없음
+  else 비로그인 전용 기능인데 로그인한 상태
+    S--&gt;&gt;C: 이미 로그인
+  else 모두 통과
+    S-&gt;&gt;D: 데이터 조회와 업무 규칙 확인(대상, 작성자 등)
+    S-&gt;&gt;D: 데이터 변경(필요한 경우)
+    S--&gt;&gt;C: 처리 결과, 존재하지 않음, 권한 없음 등
+  end</pre></figure><p>본문 보기: <a href="03-architecture-design.html#요청의-토큰과-권한-확인">아키텍처 설계서 · 요청의 토큰과 권한 확인</a></p>
+<h4 id="이미지를-사용하는-등록">이미지를 사용하는 등록</h4><figure class="diagram"><pre class="mermaid">sequenceDiagram
+  participant C as 웹 클라이언트
+  participant S as API 서버
+  participant O as 객체 저장소
+  participant D as 데이터베이스
+  Note over C,S: 화면은 가입이나 등록을 요청할 때 올리기와 등록을 차례로 호출한다
+  C-&gt;&gt;S: 이미지 파일 올리기
+  S-&gt;&gt;S: 토큰, 허용 크기, 로그인 상태 확인
+  S-&gt;&gt;S: 파일 확인(POL-COM-02), 파일 내용으로 형식 정보 결정
+  S-&gt;&gt;O: 파일과 형식 정보 저장
+  S--&gt;&gt;C: 이미지 주소
+  C-&gt;&gt;S: 가입 또는 게시글 등록(이미지 주소 포함)
+  S-&gt;&gt;S: 토큰, 입력 값, 로그인 상태 확인
+  opt 가입
+    S-&gt;&gt;D: 이메일, 닉네임 중복 확인(이메일 먼저)
+  end
+  S-&gt;&gt;S: 사용할 수 있는 주소인지 확인(POL-COM-02)
+  S-&gt;&gt;O: 파일이 있는지 확인
+  S-&gt;&gt;D: 계정 또는 게시글 저장
+  S--&gt;&gt;C: 처리 결과
+  C-&gt;&gt;O: 화면에 보여 줄 때 이미지 읽기</pre></figure><p>본문 보기: <a href="03-architecture-design.html#이미지를-사용하는-등록">아키텍처 설계서 · 이미지를 사용하는 등록</a></p>
+</section></article>
+</main>
+<nav class="toc" aria-label="이 문서의 목차"><p class="nav-title">이 문서의 목차</p><ul><li class="d2"><a href="#그림-읽는-방법">그림 읽는 방법</a></li><li class="d2"><a href="#기능별-흐름">기능별 흐름</a></li><li class="d3"><a href="#가입">가입</a></li><li class="d3"><a href="#로그인">로그인</a></li><li class="d3"><a href="#화면을-새로-열-때-로그인-상태-되살리기">화면을 새로 열 때 로그인 상태 되살리기</a></li><li class="d3"><a href="#로그아웃">로그아웃</a></li><li class="d3"><a href="#게시글-목록">게시글 목록</a></li><li class="d3"><a href="#게시글-등록">게시글 등록</a></li><li class="d3"><a href="#게시글-상세-조회">게시글 상세 조회</a></li><li class="d3"><a href="#좋아요">좋아요</a></li><li class="d3"><a href="#댓글-작성">댓글 작성</a></li><li class="d3"><a href="#게시글-삭제">게시글 삭제</a></li><li class="d3"><a href="#댓글-삭제">댓글 삭제</a></li><li class="d2"><a href="#공통-처리">공통 처리</a></li><li class="d3"><a href="#프론트엔드의-공통-처리">프론트엔드의 공통 처리</a></li><li class="d3"><a href="#백엔드의-공통-처리">백엔드의 공통 처리</a></li><li class="d3"><a href="#설계서의-sequence-diagram-시퀀스-다이어그램">설계서의 sequence diagram (시퀀스 다이어그램)</a></li></ul></nav>
+</div>
+<script src="assets/mermaid.min.js"></script>
+<script src="assets/search-index.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>9. 클라이언트 구조 · meerkatgram 교육 문서</title>
+<link rel="stylesheet" href="assets/highlight.css">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-base="">
+<header class="top">
+  <button type="button" class="menu" aria-controls="side" aria-expanded="false">목록</button>
+  <a class="brand" href="../index.html">meerkatgram <span>교육 문서</span></a>
+  <div class="search"><input type="search" id="q" placeholder="문서 검색 (예: 갱신, E21, POL-AUTH-05)" autocomplete="off"><div id="results" hidden></div></div>
+</header>
+<div class="layout">
+<nav class="side" id="side"><ul><li><a href="../index.html">시작 페이지</a></li></ul><p class="nav-title">교재</p><ul><li><a href="textbook-00-orientation.html">0. 오리엔테이션</a></li><li><a href="textbook-01-setup.html">1. 환경 준비와 실행</a></li><li><a href="textbook-02-backend-structure.html">2. 백엔드 구조와 공통 처리</a></li><li><a href="textbook-03-database-mybatis.html">3. 데이터베이스와 MyBatis</a></li><li><a href="textbook-04-image-upload.html">4. 이미지 올리기</a></li><li><a href="textbook-05-signup.html">5. 회원가입</a></li><li><a href="textbook-06-login-token.html">6. 로그인과 토큰</a></li><li><a href="textbook-07-authorization.html">7. 인가</a></li><li><a href="textbook-08-post-comment-like.html">8. 게시글, 댓글, 좋아요</a></li><li><a href="textbook-09-frontend-structure.html" class="current" aria-current="page">9. 클라이언트 구조</a></li><li><a href="textbook-10-frontend-auth.html">10. API 요청과 로그인 상태</a></li><li><a href="textbook-11-frontend-screens.html">11. 화면</a></li></ul><p class="nav-title">플로우차트</p><ul><li><a href="flowcharts.html">플로우차트 모음</a></li></ul><p class="nav-title">설계 문서</p><ul><li><a href="01-business-policy.html">정책서</a></li><li><a href="02-requirements-specification.html">요구사항 명세서</a></li><li><a href="03-architecture-design.html">아키텍처 설계서</a></li><li><a href="04-database-erd-design.html">ERD 설계서</a></li><li><a href="05-api-design.html">API 설계서</a></li><li><a href="06-screen-design.html">화면 설계서</a></li></ul><p class="nav-title">화면 시안</p><ul><li><a href="prototype/screens.html" target="_blank" rel="noopener">시안 열기</a></li></ul></nav>
+<main>
+<article class="doc book doc-09-frontend-structure"><p class="kind">교재</p><h1>9. 클라이언트 구조</h1><div class="added summary"><p class="added-tag">덧붙인 요약 · 기준은 아래 본문</p><ul>
+<li>화면 ID 하나에 <code>pages/</code>의 파일 하나가 대응한다</li>
+<li>화면은 스토어의 동작을 부르고, 모든 API 요청은 <code>api/</code>의 axios 설정을 거친다</li>
+<li>여러 곳에서 쓰는 것은 <code>components/</code>, <code>composables/</code>, <code>constants/</code>, <code>utils/</code>에 둔다</li>
+</ul>
+</div><p>클라이언트는 Vue 3(JavaScript)의 <strong>단일 페이지 애플리케이션</strong>이다. 처음에 한 번 페이지를 받고, 이후에는 주소에 맞춰 화면의 일부를 바꾸며 API의 JSON만 주고받는다.</p>
+<section class="part"><h2 id="1강-폴더와-시작점">1강. 폴더와 시작점</h2><div class="box goal" id="학습-목표"><p class="box-title">학습 목표</p><ul>
+<li>파일을 어느 폴더에 두는지 설명할 수 있다</li>
+</ul>
+</div><h3 id="1-1-폴더">1-1. 폴더</h3><div class="added"><p class="added-tag">이해를 돕는 덧붙임</p><figure class="diagram"><pre class="mermaid">flowchart LR
+  R[&quot;router&lt;br/&gt;주소에 맞는 화면&quot;] --&gt; P[&quot;pages&lt;br/&gt;화면&quot;]
+  P --&gt; C[&quot;components&lt;br/&gt;화면의 부품&quot;]
+  P --&gt; S[&quot;stores&lt;br/&gt;상태와 동작&quot;]
+  S --&gt; A[&quot;api&lt;br/&gt;axios 설정&quot;]
+  A --&gt; API[&quot;API 서버&quot;]
+  classDef user fill:#1f2937,stroke:#111827,color:#ffffff
+  classDef req fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+  classDef ok fill:#dcfce7,stroke:#16a34a,color:#14532d
+  classDef err fill:#fee2e2,stroke:#dc2626,color:#7f1d1d</pre></figure></div><div class="code"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy">복사</button></div><pre><code class="hljs">src/
+  api/           axios 설정 (모든 요청이 거치는 곳)
+  assets/        이미지 파일 (아이콘 그림)
+  components/    여러 화면이 함께 쓰거나, 화면에서 나눈 컴포넌트
+  constants/     여러 파일이 함께 쓰는 상수
+  pages/         라우트에 연결되는 화면 (화면 ID 하나에 파일 하나)
+  router/        라우터 설정
+  stores/        Pinia 스토어 (기능 단위)
+  utils/         순수 함수
+  App.vue, main.js, style.css</code></pre></div><div class="table-wrap"><table><thead><tr><th>화면 ID</th><th>화면</th><th>파일</th></tr></thead><tbody><tr><td><a class="ref" href="06-screen-design.html#SCR-AUTH-01" title="로그인"><code>SCR-AUTH-01</code></a></td><td>로그인</td><td><code>pages/auth/Login.vue</code></td></tr><tr><td><a class="ref" href="06-screen-design.html#SCR-USER-01" title="회원가입"><code>SCR-USER-01</code></a></td><td>회원가입</td><td><code>pages/auth/Registration.vue</code></td></tr><tr><td><a class="ref" href="06-screen-design.html#SCR-POST-01" title="게시글 목록"><code>SCR-POST-01</code></a></td><td>목록</td><td><code>pages/posts/PostIndex.vue</code></td></tr><tr><td><a class="ref" href="06-screen-design.html#SCR-POST-02" title="게시글 상세"><code>SCR-POST-02</code></a></td><td>상세</td><td><code>pages/posts/PostShow.vue</code></td></tr><tr><td><a class="ref" href="06-screen-design.html#SCR-POST-03" title="게시글 작성"><code>SCR-POST-03</code></a></td><td>작성</td><td><code>pages/posts/PostCreate.vue</code></td></tr><tr><td><a class="ref" href="06-screen-design.html#SCR-COM-01" title="오류"><code>SCR-COM-01</code></a></td><td>오류</td><td><code>pages/errors/MyError.vue</code></td></tr></tbody></table></div><p><code>pages/errors/NotFound.vue</code>는 없는 주소를 오류 화면으로 보내는 역할이라 따로 화면 ID가 없다.</p>
+<h3 id="1-2-시작점">1-2. 시작점</h3><div class="code"><div class="code-head"><span class="code-file"><span class="code-file-label">파일:</span> src/main.js</span><button type="button" class="copy">복사</button></div><pre><code class="hljs"><span class="hljs-title function_">createApp</span>(<span class="hljs-title class_">App</span>)
+.<span class="hljs-title function_">use</span>(router)
+.<span class="hljs-title function_">use</span>(<span class="hljs-title function_">createPinia</span>())
+.<span class="hljs-title function_">mount</span>(<span class="hljs-string">&#x27;#app&#x27;</span>);</code></pre></div><div class="code"><div class="code-head"><span class="code-file"><span class="code-file-label">파일:</span> src/App.vue</span><button type="button" class="copy">복사</button></div><pre><code class="hljs"><span class="hljs-tag">&lt;<span class="hljs-name">template</span>&gt;</span>
+  <span class="hljs-tag">&lt;<span class="hljs-name">Header</span> /&gt;</span>
+  <span class="hljs-tag">&lt;<span class="hljs-name">UserInfo</span> /&gt;</span>
+  <span class="hljs-tag">&lt;<span class="hljs-name">router-view</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">router-view</span>&gt;</span>
+<span class="hljs-tag">&lt;/<span class="hljs-name">template</span>&gt;</span></code></pre></div><p>머리글과 사용자 영역은 모든 화면에 있고, <code>router-view</code> 자리의 화면만 주소에 따라 바뀐다.</p>
+</section>
+<section class="part"><h2 id="2강-라우터">2강. 라우터</h2><div class="box goal" id="학습-목표-2"><p class="box-title">학습 목표</p><ul>
+<li>라우트와 화면을 연결하고, 접근 권한을 표시할 수 있다</li>
+</ul>
+</div><div class="code"><div class="code-head"><span class="code-file"><span class="code-file-label">파일:</span> src/router/router.js</span><button type="button" class="copy">복사</button></div><pre><code class="hljs"><span class="hljs-comment">/**
+ * 라우트의 접근 권한 정보(`meta`) 생성
+ * <span class="hljs-doctag">@param</span> {<span class="hljs-type">Boolean</span>} requiresAuth 로그인해야 열 수 있는 화면인지 (true: 로그인 필요)
+ * <span class="hljs-doctag">@param</span> {<span class="hljs-type">Boolean</span>} isGuestOnly 로그인하지 않아야 열 수 있는 화면인지 (true: 비로그인 전용)
+ * <span class="hljs-doctag">@returns</span> {<span class="hljs-type">{requiresAuth: Boolean, isGuestOnly: Boolean</span>}} meta
+ */</span>
+<span class="hljs-keyword">const</span> <span class="hljs-title function_">createRouteMeta</span> = (<span class="hljs-params">requiresAuth, isGuestOnly</span>) =&gt; {
+  <span class="hljs-keyword">return</span> {
+    requiresAuth,
+    isGuestOnly,
+  }
+}</code></pre></div><div class="table-wrap"><table><thead><tr><th><code>meta</code></th><th>의미</th><th>해당 화면</th></tr></thead><tbody><tr><td><code>requiresAuth</code></td><td>로그인해야 열 수 있다</td><td>상세, 작성</td></tr><tr><td><code>isGuestOnly</code></td><td>로그인하지 않아야 열 수 있다</td><td>로그인, 회원가입</td></tr></tbody></table></div><ul>
+<li><code>/posts/:id</code>의 <code>:id</code>는 바뀌는 값이다. 화면에서는 <code>route.params.id</code>로 읽는다. <strong>값은 항상 문자열</strong>이다.</li>
+<li><code>/posts/create</code>는 <code>/posts/:id</code>의 모양에도 맞는다. Vue Router 4는 <strong>고정된 글자가 있는 경로를 먼저</strong> 맞추므로 작성 화면이 열린다.</li>
+<li><code>/:pathMatch(.*)*</code>는 어디에도 맞지 않는 주소를 받는다.</li>
+<li><code>createWebHistory</code>: <code>#</code> 없는 주소를 쓴다.</li>
+</ul>
+<p>접근 권한을 실제로 확인하는 <strong>라우터 가드</strong>는 10장에서 다룬다.</p>
+</section>
+<section class="part"><h2 id="3강-컴포넌트">3강. 컴포넌트</h2><div class="box goal" id="학습-목표-3"><p class="box-title">학습 목표</p><ul>
+<li>props, emit, <code>v-model</code>로 부모와 자식이 값을 주고받는 방법을 설명할 수 있다</li>
+</ul>
+</div><h3 id="3-1-컴포넌트-목록">3-1. 컴포넌트 목록</h3><div class="table-wrap"><table><thead><tr><th>컴포넌트</th><th>역할</th></tr></thead><tbody><tr><td><code>Header</code>, <code>UserInfo</code></td><td>머리글, 사용자 영역</td></tr><tr><td><code>input/MyInput</code>, <code>MyTextarea</code>, <code>MyFileInput</code></td><td>입력 칸</td></tr><tr><td><code>dialog/MyDialog</code></td><td>확인창</td></tr><tr><td><code>post/CommentSection</code></td><td>상세 화면의 댓글 영역</td></tr></tbody></table></div><div class="code"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy">복사</button></div><pre><code class="hljs">부모 ── props (값 내려주기) ──&gt; 자식
+부모 &lt;── emit (일어난 일 알리기) ── 자식</code></pre></div><h3 id="3-2-props">3-2. props</h3><div class="code"><div class="code-head"><span class="code-file"><span class="code-file-label">파일:</span> src/components/dialog/MyDialog.vue</span><button type="button" class="copy">복사</button></div><pre><code class="hljs"><span class="hljs-keyword">const</span> props = <span class="hljs-title function_">defineProps</span>({
+  <span class="hljs-string">&#x27;text&#x27;</span>: { <span class="hljs-attr">type</span>: <span class="hljs-title class_">String</span>, <span class="hljs-attr">required</span>: <span class="hljs-literal">true</span> },
+  <span class="hljs-string">&#x27;confirmText&#x27;</span>: { <span class="hljs-attr">type</span>: <span class="hljs-title class_">String</span>, <span class="hljs-attr">required</span>: <span class="hljs-literal">true</span> },
+  <span class="hljs-string">&#x27;showCancel&#x27;</span>: { <span class="hljs-attr">type</span>: <span class="hljs-title class_">Boolean</span>, <span class="hljs-attr">required</span>: <span class="hljs-literal">false</span>, <span class="hljs-attr">default</span>: <span class="hljs-literal">false</span> },
+});</code></pre></div><p>쓰는 쪽:</p>
+<div class="code"><div class="code-head"><span class="code-file"><span class="code-file-label">파일:</span> src/pages/posts/PostShow.vue</span><button type="button" class="copy">복사</button></div><pre><code class="hljs">  <span class="hljs-tag">&lt;<span class="hljs-name">MyDialog</span>
+    <span class="hljs-attr">v-if</span>=<span class="hljs-string">&quot;dialog?.type === &#x27;post-delete&#x27;&quot;</span>
+    <span class="hljs-attr">text</span>=<span class="hljs-string">&quot;삭제된 게시글은 되돌릴 수 없습니다. 정말 삭제하시겠습니까?&quot;</span>
+    <span class="hljs-attr">confirmText</span>=<span class="hljs-string">&quot;삭제&quot;</span>
+    <span class="hljs-attr">showCancel</span>
+    @<span class="hljs-attr">cancel</span>=<span class="hljs-string">&quot;closeDialog&quot;</span>
+    @<span class="hljs-attr">confirm</span>=<span class="hljs-string">&quot;deletePost&quot;</span>
+  &gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">MyDialog</span>&gt;</span></code></pre></div><ul>
+<li>JavaScript 프로젝트는 타입 검사가 없으므로 props마다 <code>type</code>과 <code>required</code>를 적는다.</li>
+<li><strong>고정된 글자는 <code>:</code> 없이</strong> 쓴다(<code>text=&quot;...&quot;</code>). <code>:</code>는 JavaScript 식을 넘길 때 쓴다.</li>
+<li>props로 선언하지 않은 속성은 자식의 <strong>맨 바깥 요소</strong>에 그대로 붙는다.</li>
+</ul>
+<div class="code"><div class="code-head"><span class="code-file"><span class="code-file-label">파일:</span> src/components/post/CommentSection.vue</span><button type="button" class="copy">복사</button></div><pre><code class="hljs">      <span class="hljs-tag">&lt;<span class="hljs-name">MyTextarea</span>
+        <span class="hljs-attr">placeholder</span>=<span class="hljs-string">&quot;댓글을 입력하세요&quot;</span>
+        <span class="hljs-attr">aria-label</span>=<span class="hljs-string">&quot;댓글 내용&quot;</span>
+        <span class="hljs-attr">v-model</span>=<span class="hljs-string">&quot;content&quot;</span>
+      &gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">MyTextarea</span>&gt;</span></code></pre></div><p><code>placeholder</code>는 <code>MyTextarea</code>가 선언한 props이고, 선언하지 않은 <code>aria-label</code>은 <code>&lt;textarea&gt;</code>에 붙는다.</p>
+<h3 id="3-3-버튼">3-3. 버튼</h3><p>버튼은 컴포넌트가 아니라 <strong><code>&lt;button&gt;</code>에 클래스를 붙여</strong> 만든다. 모양은 <code>style.css</code>에 있다.</p>
+<div class="code"><div class="code-head"><span class="code-file"><span class="code-file-label">파일:</span> src/pages/auth/Login.vue</span><button type="button" class="copy">복사</button></div><pre><code class="hljs">      <span class="hljs-tag">&lt;<span class="hljs-name">button</span>
+        <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;btn btn-block&quot;</span>
+        <span class="hljs-attr">type</span>=<span class="hljs-string">&quot;submit&quot;</span>
+        <span class="hljs-attr">:disabled</span>=<span class="hljs-string">&quot;isSubmitting&quot;</span>
+      &gt;</span>{{ isSubmitting ? &#x27;로그인 중...&#x27; : &#x27;로그인&#x27; }}<span class="hljs-tag">&lt;/<span class="hljs-name">button</span>&gt;</span></code></pre></div><div class="table-wrap"><table><thead><tr><th>클래스</th><th>뜻</th></tr></thead><tbody><tr><td><code>btn</code></td><td>기본 글자 버튼</td></tr><tr><td><code>btn-outline</code></td><td>테두리만 있는 모양 (<code>btn</code>에 덧붙임)</td></tr><tr><td><code>btn-small</code></td><td>작은 크기 (<code>btn</code>에 덧붙임)</td></tr><tr><td><code>btn-block</code></td><td>가로로 가득 채움 (<code>btn</code>에 덧붙임)</td></tr><tr><td><code>btn-icon</code></td><td>아이콘 버튼 (<code>btn</code>에 덧붙임)</td></tr></tbody></table></div><div class="code"><div class="code-head"><span class="code-file"><span class="code-file-label">파일:</span> src/style.css</span><button type="button" class="copy">복사</button></div><pre><code class="hljs"><span class="hljs-selector-class">.btn-small</span> {
+  <span class="hljs-attribute">min-height</span>: <span class="hljs-number">36px</span>;
+  <span class="hljs-attribute">padding</span>: <span class="hljs-number">0</span> <span class="hljs-built_in">var</span>(--space-<span class="hljs-number">3</span>);
+  <span class="hljs-attribute">font-size</span>: <span class="hljs-built_in">var</span>(--font-size-small);
+}
+<span class="hljs-selector-class">.btn-block</span> {
+  <span class="hljs-attribute">width</span>: <span class="hljs-number">100%</span>;
+}</code></pre></div><ul>
+<li>클래스를 여러 개 쓰면 <strong>나중에 선언한 규칙</strong>이 앞의 값을 덮어쓴다. <code>style.css</code>에서 <code>btn-small</code>은 <code>btn</code>보다 아래에 있다.</li>
+<li>폼 안의 버튼은 <code>type=&quot;submit&quot;</code>, 그 밖의 버튼은 <code>type=&quot;button&quot;</code>으로 적는다. <code>type</code>을 생략하면 폼 안에서 제출 버튼이 된다.</li>
+</ul>
+<h3 id="3-4-아이콘-버튼">3-4. 아이콘 버튼</h3><p>화면을 옮기는 아이콘은 <strong>링크</strong>(<code>RouterLink</code>), 동작을 하는 아이콘은 <strong>버튼</strong>이다.</p>
+<div class="code"><div class="code-head"><span class="code-file"><span class="code-file-label">파일:</span> src/components/UserInfo.vue</span><button type="button" class="copy">복사</button></div><pre><code class="hljs">      <span class="hljs-tag">&lt;<span class="hljs-name">RouterLink</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;btn btn-icon&quot;</span> <span class="hljs-attr">to</span>=<span class="hljs-string">&quot;/posts&quot;</span> <span class="hljs-attr">aria-label</span>=<span class="hljs-string">&quot;게시글 목록&quot;</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">span</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;icon icon-list&quot;</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">span</span>&gt;</span>
+      <span class="hljs-tag">&lt;/<span class="hljs-name">RouterLink</span>&gt;</span></code></pre></div><ul>
+<li>화면 이동은 <code>RouterLink</code>(<code>&lt;a&gt;</code>)로 한다. 새 탭에서 열기 같은 <strong>링크의 기능</strong>을 그대로 쓸 수 있다.</li>
+<li>아이콘 버튼에는 글자가 없으므로 <code>aria-label</code>로 이름을 적는다.</li>
+</ul>
+<p>아이콘 그림은 <code>src/assets/icons</code>의 SVG 파일이다.</p>
+<div class="code"><div class="code-head"><span class="code-file"><span class="code-file-label">파일:</span> src/style.css</span><button type="button" class="copy">복사</button></div><pre><code class="hljs"><span class="hljs-selector-class">.icon</span> {
+  <span class="hljs-attribute">display</span>: inline-block;
+  <span class="hljs-attribute">width</span>: <span class="hljs-number">24px</span>;
+  <span class="hljs-attribute">height</span>: <span class="hljs-number">24px</span>;
+  <span class="hljs-attribute">background</span>: currentColor;
+  -webkit-<span class="hljs-attribute">mask</span>: <span class="hljs-built_in">var</span>(--icon) center / contain no-repeat;
+  <span class="hljs-attribute">mask</span>: <span class="hljs-built_in">var</span>(--icon) center / contain no-repeat;
+}
+<span class="hljs-selector-class">.icon-list</span> {
+  <span class="hljs-attr">--icon</span>: <span class="hljs-built_in">url</span>(<span class="hljs-string">&#x27;./assets/icons/list.svg&#x27;</span>);
+}</code></pre></div><ul>
+<li><code>mask</code>는 그림의 <strong>모양대로 배경을 오려 낸다.</strong> 배경이 <code>currentColor</code>라서 아이콘의 색이 글자색을 따른다.</li>
+<li>CSS에 파일의 상대 경로를 적으면 빌드할 때 Vite가 처리한다.</li>
+</ul>
+<h3 id="3-5-v-model과-definemodel">3-5. <code>v-model</code>과 <code>defineModel</code></h3><div class="code"><div class="code-head"><span class="code-file"><span class="code-file-label">파일:</span> src/components/input/MyInput.vue</span><button type="button" class="copy">복사</button></div><pre><code class="hljs"><span class="hljs-comment">// 부모의 v-model과 연결되는 반응형 변수(v3.4+)</span>
+<span class="hljs-keyword">const</span> model = <span class="hljs-title function_">defineModel</span>();</code></pre></div><p>자식의 <code>model</code>을 바꾸면 부모가 <code>v-model</code>로 연결한 값이 바뀐다.</p>
+<h3 id="3-6-화면에서-나눈-컴포넌트">3-6. 화면에서 나눈 컴포넌트</h3><p><code>CommentSection</code>은 <strong>표시를 맡고</strong>, 요청은 부모(<code>PostShow</code>)가 한다.</p>
+<div class="code"><div class="code-head"><span class="code-file"><span class="code-file-label">파일:</span> src/components/post/CommentSection.vue</span><button type="button" class="copy">복사</button></div><pre><code class="hljs"><span class="hljs-keyword">const</span> emit = <span class="hljs-title function_">defineEmits</span>([<span class="hljs-string">&#x27;submit&#x27;</span>, <span class="hljs-string">&#x27;delete&#x27;</span>]);
+
+<span class="hljs-comment">// 부모의 `v-model:content`와 연결되는 댓글 입력 값</span>
+<span class="hljs-keyword">const</span> content = <span class="hljs-title function_">defineModel</span>(<span class="hljs-string">&#x27;content&#x27;</span>, { <span class="hljs-attr">type</span>: <span class="hljs-title class_">String</span>, <span class="hljs-attr">required</span>: <span class="hljs-literal">true</span> });</code></pre></div><ul>
+<li>자식은 &quot;등록을 눌렀다&quot;, &quot;이 댓글의 삭제를 눌렀다&quot;만 알린다.</li>
+<li>API 호출, 확인창, 오류 처리가 부모 한 곳에 모인다.</li>
+</ul>
+<h3 id="3-7-순수-함수">3-7. 순수 함수</h3><p>화면과 컴포넌트가 함께 쓰는 계산은 <code>utils/</code>의 순수 함수로 둔다.</p>
+<div class="code"><div class="code-head"><span class="code-file"><span class="code-file-label">파일:</span> src/utils/permission.js</span><button type="button" class="copy">복사</button></div><pre><code class="hljs"><span class="hljs-comment">// 삭제 버튼 표시 조건: `SUPER` 회원이 본인이 작성한 대상 (실제 권한 확인은 서버가 함)</span>
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">const</span> <span class="hljs-title function_">canDelete</span> = (<span class="hljs-params">userInfo, author</span>) =&gt; userInfo?.<span class="hljs-property">role</span> === <span class="hljs-string">&#x27;SUPER&#x27;</span> &amp;&amp; author?.<span class="hljs-property">id</span> === userInfo.<span class="hljs-property">id</span>;</code></pre></div><h3 id="화면에-사용자-글-보여-주기">화면에 사용자 글 보여 주기</h3><p>게시글과 댓글의 내용은 <code>{{ }}</code>로 출력한다. Vue가 HTML로 해석하지 않고 글자로 보여 준다. <strong>사용자 입력에 <code>v-html</code>을 쓰지 않는다.</strong> 스크립트가 실행될 수 있다. 줄바꿈은 CSS의 <code>white-space: pre-wrap</code>으로 보여 준다.</p>
+</section>
+<section class="part"><h2 id="4강-스타일">4강. 스타일</h2><div class="box goal" id="학습-목표-4"><p class="box-title">학습 목표</p><ul>
+<li>공통 스타일과 컴포넌트 스타일을 나누는 기준을 설명할 수 있다</li>
+</ul>
+</div><div class="table-wrap"><table><thead><tr><th>위치</th><th>두는 것</th></tr></thead><tbody><tr><td><code>src/style.css</code></td><td>색·간격 변수, 기본 요소, <strong>여러 파일이 함께 쓰는</strong> 클래스(버튼 공통, 입력, 안내, 화면 틀)</td></tr><tr><td>각 파일의 <code>&lt;style scoped&gt;</code></td><td><strong>그 파일에서만</strong> 쓰는 스타일</td></tr></tbody></table></div><ul>
+<li><code>scoped</code>는 선택자를 그 컴포넌트의 요소로 좁힌다. 다른 화면의 같은 클래스 이름에 영향을 주지 않는다.</li>
+<li>예외: 부모의 <code>scoped</code> 스타일은 <strong>자식 컴포넌트의 맨 바깥 요소</strong>에는 적용된다. <code>CommentSection</code>이 <code>MyTextarea</code>의 높이를 바꾸는 방법이다.</li>
+<li>색과 간격은 <code>var(--space-3)</code>처럼 변수를 쓴다.</li>
+<li>버튼과 아이콘의 모양은 여러 파일이 함께 쓰므로 <code>style.css</code>에 둔다.</li>
+<li>화면 폭 768px 이상에서 넓은 배치로 바꾼다.</li>
+</ul>
+</section>
+<section class="part"><h2 id="확인하기">확인하기</h2><ol class="checklist" start="1"><li><input type="checkbox" data-check="09-frontend-structure:1" aria-label="확인함"><div>개발자 도구를 켜고 목록 → 상세 → 목록으로 이동한다. 문서 전체를 다시 받지 않는 것을 Network 탭에서 확인한다.</div></li><li><input type="checkbox" data-check="09-frontend-structure:2" aria-label="확인함"><div>로그인 화면의 버튼에서 <code>btn-block</code>을 지워 본다. 버튼의 가로 길이가 어떻게 바뀌는지 확인한다. (확인한 뒤 되돌린다.)</div></li><li><input type="checkbox" data-check="09-frontend-structure:3" aria-label="확인함"><div>댓글에 <code>&lt;b&gt;굵게&lt;/b&gt;</code>를 써 본다. 글자 그대로 보인다.</div></li><li><input type="checkbox" data-check="09-frontend-structure:4" aria-label="확인함"><div>Elements 탭에서 <code>scoped</code> 스타일이 붙은 요소의 <code>data-v-...</code> 속성을 찾는다.</div></li></ol></section>
+<section class="part"><h2 id="이-챕터에서-본-것">이 챕터에서 본 것</h2><div class="table-wrap"><table><thead><tr><th>항목</th><th>위치</th></tr></thead><tbody><tr><td>시작점</td><td><code>src/main.js</code>, <code>src/App.vue</code></td></tr><tr><td>라우트</td><td><code>src/router/router.js</code></td></tr><tr><td>컴포넌트</td><td><code>src/components</code></td></tr><tr><td>상수, 순수 함수</td><td><code>src/constants</code>, <code>src/utils</code></td></tr></tbody></table></div><p>다음: <a href="textbook-10-frontend-auth.html">API 요청과 로그인 상태</a></p>
+</section></article><nav class="pager"><a class="prev" href="textbook-08-post-comment-like.html"><span>이전</span>8. 게시글, 댓글, 좋아요</a><a class="next" href="textbook-10-frontend-auth.html"><span>다음</span>10. API 요청과 로그인 상태</a></nav>
+</main>
+<nav class="toc" aria-label="이 문서의 목차"><p class="nav-title">이 문서의 목차</p><ul><li class="d2"><a href="#1강-폴더와-시작점">1강. 폴더와 시작점</a></li><li class="d3"><a href="#1-1-폴더">1-1. 폴더</a></li><li class="d3"><a href="#1-2-시작점">1-2. 시작점</a></li><li class="d2"><a href="#2강-라우터">2강. 라우터</a></li><li class="d2"><a href="#3강-컴포넌트">3강. 컴포넌트</a></li><li class="d3"><a href="#3-1-컴포넌트-목록">3-1. 컴포넌트 목록</a></li><li class="d3"><a href="#3-2-props">3-2. props</a></li><li class="d3"><a href="#3-3-버튼">3-3. 버튼</a></li><li class="d3"><a href="#3-4-아이콘-버튼">3-4. 아이콘 버튼</a></li><li class="d3"><a href="#3-5-v-model과-definemodel">3-5. v-model과 defineModel</a></li><li class="d3"><a href="#3-6-화면에서-나눈-컴포넌트">3-6. 화면에서 나눈 컴포넌트</a></li><li class="d3"><a href="#3-7-순수-함수">3-7. 순수 함수</a></li><li class="d3"><a href="#화면에-사용자-글-보여-주기">화면에 사용자 글 보여 주기</a></li><li class="d2"><a href="#4강-스타일">4강. 스타일</a></li><li class="d2"><a href="#확인하기">확인하기</a></li><li class="d2"><a href="#이-챕터에서-본-것">이 챕터에서 본 것</a></li></ul></nav>
+</div>
+<script src="assets/mermaid.min.js"></script>
+<script src="assets/search-index.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

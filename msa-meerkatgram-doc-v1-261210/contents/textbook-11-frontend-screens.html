@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>11. 화면 · meerkatgram 교육 문서</title>
+<link rel="stylesheet" href="assets/highlight.css">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-base="">
+<header class="top">
+  <button type="button" class="menu" aria-controls="side" aria-expanded="false">목록</button>
+  <a class="brand" href="../index.html">meerkatgram <span>교육 문서</span></a>
+  <div class="search"><input type="search" id="q" placeholder="문서 검색 (예: 갱신, E21, POL-AUTH-05)" autocomplete="off"><div id="results" hidden></div></div>
+</header>
+<div class="layout">
+<nav class="side" id="side"><ul><li><a href="../index.html">시작 페이지</a></li></ul><p class="nav-title">교재</p><ul><li><a href="textbook-00-orientation.html">0. 오리엔테이션</a></li><li><a href="textbook-01-setup.html">1. 환경 준비와 실행</a></li><li><a href="textbook-02-backend-structure.html">2. 백엔드 구조와 공통 처리</a></li><li><a href="textbook-03-database-mybatis.html">3. 데이터베이스와 MyBatis</a></li><li><a href="textbook-04-image-upload.html">4. 이미지 올리기</a></li><li><a href="textbook-05-signup.html">5. 회원가입</a></li><li><a href="textbook-06-login-token.html">6. 로그인과 토큰</a></li><li><a href="textbook-07-authorization.html">7. 인가</a></li><li><a href="textbook-08-post-comment-like.html">8. 게시글, 댓글, 좋아요</a></li><li><a href="textbook-09-frontend-structure.html">9. 클라이언트 구조</a></li><li><a href="textbook-10-frontend-auth.html">10. API 요청과 로그인 상태</a></li><li><a href="textbook-11-frontend-screens.html" class="current" aria-current="page">11. 화면</a></li></ul><p class="nav-title">플로우차트</p><ul><li><a href="flowcharts.html">플로우차트 모음</a></li></ul><p class="nav-title">설계 문서</p><ul><li><a href="01-business-policy.html">정책서</a></li><li><a href="02-requirements-specification.html">요구사항 명세서</a></li><li><a href="03-architecture-design.html">아키텍처 설계서</a></li><li><a href="04-database-erd-design.html">ERD 설계서</a></li><li><a href="05-api-design.html">API 설계서</a></li><li><a href="06-screen-design.html">화면 설계서</a></li></ul><p class="nav-title">화면 시안</p><ul><li><a href="prototype/screens.html" target="_blank" rel="noopener">시안 열기</a></li></ul></nav>
+<main>
+<article class="doc book doc-11-frontend-screens"><p class="kind">교재</p><h1>11. 화면</h1><div class="added summary"><p class="added-tag">덧붙인 요약 · 기준은 아래 본문</p><ul>
+<li>오류는 &quot;화면에서 안내할 것&quot;과 &quot;오류 화면으로 보낼 것&quot;으로 나눈다</li>
+<li>입력 화면은 요청 중 상태를 두어 두 번 보내지 않는다</li>
+<li>화면을 벗어날 때 스토어를 비워 이전 화면의 값이 남지 않게 한다</li>
+<li>확인창은 화면을 덮고, 창의 버튼으로만 닫는다</li>
+</ul>
+</div><p>각 화면의 항목과 안내 문구는 <a href="06-screen-design.html">화면 설계서</a>가 정한다. 이 장은 화면들이 <strong>공통으로 쓰는 방법</strong>을 본다.</p>
+<section class="part"><h2 id="1강-오류-처리">1강. 오류 처리</h2><div class="box goal" id="학습-목표"><p class="box-title">학습 목표</p><ul>
+<li>오류를 &quot;화면에서 안내할 것&quot;과 &quot;오류 화면으로 보낼 것&quot;으로 나눌 수 있다</li>
+</ul>
+</div><h3 id="1-1-원칙">1-1. 원칙</h3><div class="added"><p class="added-tag">이해를 돕는 덧붙임</p><figure class="diagram"><pre class="mermaid">%% flow: 프론트 | 오류를 받았을 때의 처리 | 이미 처리된 로그인 오류는 건너뛰고, 화면에서 정한 코드만 화면 안에 안내하고, 나머지는 오류 화면으로 보낸다.
+flowchart TD
+  E[&quot;요청에서 오류를 받음&quot;] --&gt; A{&quot;로그인 필요·만료로&lt;br/&gt;이미 처리됨?&quot;}
+  A --&gt;|예| N[&quot;화면은 아무것도 하지 않음&quot;]
+  A --&gt;|아니오| B{&quot;이 화면에서 정한&lt;br/&gt;오류 코드?&quot;}
+  B --&gt;|예| G[&quot;화면 안에 안내&quot;]
+  B --&gt;|아니오| P[&quot;오류 화면으로 이동&quot;]</pre></figure></div><div class="table-wrap"><table><thead><tr><th>오류</th><th>처리</th></tr></thead><tbody><tr><td>로그인 필요·만료</td><td>인터셉터가 이미 처리했다(10장). 화면은 아무것도 하지 않는다</td></tr><tr><td>그 화면에서 정한 코드</td><td>화면 안에 안내한다</td></tr><tr><td>그 밖의 모든 오류</td><td>오류 화면으로 이동한다</td></tr></tbody></table></div><p>알림창(<code>alert</code>)은 쓰지 않는다. 입력 칸의 문제는 <strong>그 칸 아래에</strong>, 요청 전체의 결과는 <strong>화면의 안내 자리에</strong> 보여 준다.</p>
+<h3 id="1-2-공통-오류-처리-함수">1-2. 공통 오류 처리 함수</h3><p>안내가 필요한 오류는 화면마다 달라서 <strong>각 화면의 <code>catch</code>가 처리한다.</strong> 어느 화면에서나 처리 방법이 같은 &quot;그 밖의 오류&quot;만 <code>moveToError</code> 함수에 모았다. 화면은 이 함수를 <code>import</code>해서 <code>catch</code>의 마지막에서 부른다.</p>
+<div class="code"><div class="code-head"><span class="code-file"><span class="code-file-label">파일:</span> src/utils/error.js</span><button type="button" class="copy">복사</button></div><pre><code class="hljs"><span class="hljs-keyword">export</span> <span class="hljs-keyword">const</span> <span class="hljs-title function_">moveToError</span> = (<span class="hljs-params">error</span>) =&gt; {
+    <span class="hljs-comment">// 로그인이 필요한 경우는 `myAxios`에서 이미 처리</span>
+    <span class="hljs-keyword">if</span>(error.<span class="hljs-property">isLoginRequired</span>) {
+      <span class="hljs-keyword">return</span>;
+    }
+
+    <span class="hljs-comment">// 코드의 오류는 원인을 찾을 수 있게 콘솔에 남김. 요청의 오류에는 입력한 값이 담겨 있어 남기지 않음</span>
+    <span class="hljs-keyword">if</span>(!error.<span class="hljs-property">isAxiosError</span>) {
+      <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">error</span>(error);
+    }
+
+  <span class="hljs-keyword">const</span> myErrorStore = <span class="hljs-title function_">useMyErrorStore</span>();
+  myErrorStore.<span class="hljs-title function_">setErrorInfo</span>(error);
+  router.<span class="hljs-title function_">replace</span>(<span class="hljs-string">&#x27;/error&#x27;</span>);
+}</code></pre></div><p>화면이 이상할 때 원인이 <strong>코드의 실수</strong>라면 브라우저 콘솔에서 확인할 수 있다. 요청이 실패한 내용은 개발자 도구의 네트워크 탭에서 확인한다.</p>
+<p>화면은 <code>catch</code>에서 오류 코드를 확인한다.</p>
+<div class="code"><div class="code-head"><span class="code-file"><span class="code-file-label">파일:</span> src/pages/auth/Login.vue</span><button type="button" class="copy">복사</button></div><pre><code class="hljs">    <span class="hljs-keyword">const</span> code = error.<span class="hljs-property">response</span>?.<span class="hljs-property">data</span>?.<span class="hljs-property">code</span>;
+
+    <span class="hljs-keyword">if</span>(code === <span class="hljs-variable constant_">ERROR_CODE</span>.<span class="hljs-property">LOGIN_FAILED</span>) {
+      failMessage.<span class="hljs-property">value</span> = <span class="hljs-string">&#x27;이메일 또는 비밀번호가 맞지 않습니다.&#x27;</span>;
+    } <span class="hljs-keyword">else</span> <span class="hljs-keyword">if</span>(code === <span class="hljs-variable constant_">ERROR_CODE</span>.<span class="hljs-property">INVALID_PARAMETER</span>) {
+      errors.<span class="hljs-property">email</span> = <span class="hljs-variable constant_">EMAIL_FORMAT_MESSAGE</span>;
+      errors.<span class="hljs-property">password</span> = <span class="hljs-variable constant_">PASSWORD_FORMAT_MESSAGE</span>;
+    } <span class="hljs-keyword">else</span> {
+      <span class="hljs-title function_">moveToError</span>(error);
+    }</code></pre></div><ul>
+<li><code>error.response?.data?.code</code>: 통신 실패처럼 응답이 없으면 <code>undefined</code>가 되고 마지막 <code>else</code>로 간다.</li>
+<li><code>ERROR_CODE.LOGIN_FAILED</code>: 코드에 <code>'E01'</code>만 있으면 뜻을 알기 어려워 상수를 쓴다.</li>
+<li><strong>마지막 <code>else</code>에서 <code>moveToError(error)</code>를 부른다.</strong> 빠뜨리면 직접 안내하지 않은 오류가 아무 반응 없이 사라진다.</li>
+<li>따로 안내할 코드가 없는 곳(목록 조회)은 <code>catch</code>에서 바로 <code>moveToError(error)</code>를 부른다.</li>
+</ul>
+<h3 id="1-3-오류-화면">1-3. 오류 화면</h3><p><code>moveToError</code>는 오류 코드를 <code>useMyErrorStore</code>에 저장하고 <code>/error</code>로 이동한다. <code>MyError.vue</code>가 코드에 맞는 안내를 고른다.</p>
+<ul>
+<li>응답이 없는 통신 실패처럼 서버의 코드가 없으면 화면이 <code>CLIENT_ERROR_CODE</code>의 값을 붙인다.</li>
+<li>서버에서 받은 <code>E..</code> 코드만 화면에 함께 보여 준다.</li>
+</ul>
+</section>
+<section class="part"><h2 id="2강-입력-화면-로그인-회원가입-작성">2강. 입력 화면: 로그인, 회원가입, 작성</h2><div class="box goal" id="학습-목표-2"><p class="box-title">학습 목표</p><ul>
+<li>요청 전 확인, 요청 중 상태, 서버 오류 안내를 갖춘 입력 화면을 만들 수 있다</li>
+</ul>
+</div><h3 id="2-1-제출의-순서">2-1. 제출의 순서</h3><div class="added"><p class="added-tag">이해를 돕는 덧붙임</p><figure class="diagram"><pre class="mermaid">%% flow: 프론트 | 입력 화면의 제출 순서 | 로그인, 가입, 작성 화면이 제출 버튼을 눌렀을 때 거치는 단계다.
+flowchart TD
+  S([&quot;제출 버튼&quot;]) --&gt; A{&quot;요청 중인가?&quot;}
+  A --&gt;|예| X1([&quot;아무것도 하지 않음&quot;])
+  A --&gt;|아니오| B[&quot;이전 안내를 지움&quot;]
+  B --&gt; C{&quot;화면에서 확인한&lt;br/&gt;입력 값이 맞는가?&quot;}
+  C --&gt;|아니오| X2([&quot;칸 아래에 안내하고 멈춤&quot;])
+  C --&gt;|예| D[&quot;요청 중으로 바꿈&lt;br/&gt;(버튼을 누를 수 없음)&quot;]
+  D --&gt; E[&quot;서버에 요청&lt;br/&gt;(가입과 작성은 이미지를 먼저 올림)&quot;]
+  E --&gt;|성공| OK([&quot;다음 화면으로 이동&quot;])
+  E --&gt;|&quot;화면에서 정한 오류 코드&quot;| G([&quot;화면 안에 안내&quot;])
+  E --&gt;|&quot;그 밖의 오류&quot;| P([&quot;오류 화면으로 이동&quot;])
+  OK --&gt; F[&quot;요청 중을 끝냄&quot;]
+  G --&gt; F
+  P --&gt; F</pre></figure></div><p>세 화면은 같은 순서를 따른다.</p>
+<div class="code"><div class="code-head"><span class="code-file"><span class="code-file-label">파일:</span> src/pages/posts/PostCreate.vue</span><button type="button" class="copy">복사</button></div><pre><code class="hljs"><span class="hljs-keyword">const</span> <span class="hljs-title function_">handleSubmit</span> = <span class="hljs-keyword">async</span> (<span class="hljs-params"></span>) =&gt; {
+  <span class="hljs-keyword">if</span>(isSubmitting.<span class="hljs-property">value</span>) {
+    <span class="hljs-keyword">return</span>;
+  }
+  <span class="hljs-title function_">clearMessages</span>();
+
+  <span class="hljs-comment">// 비어 있는지만 확인 (공백과 줄바꿈만 있어도 비어 있는 것으로 봄). 글자 수 등은 서버가 확인</span>
+  errors.<span class="hljs-property">content</span> = storeData.<span class="hljs-property">content</span>.<span class="hljs-title function_">trim</span>() ? <span class="hljs-string">&#x27;&#x27;</span> : <span class="hljs-variable constant_">CONTENT_MESSAGE</span>;
+  errors.<span class="hljs-property">image</span> = selectedFile.<span class="hljs-property">value</span> ? <span class="hljs-string">&#x27;&#x27;</span> : <span class="hljs-variable constant_">IMAGE_MESSAGE</span>;
+
+  <span class="hljs-keyword">if</span>(errors.<span class="hljs-property">content</span> || errors.<span class="hljs-property">image</span>) {
+    <span class="hljs-keyword">return</span>;
+  }
+
+  isSubmitting.<span class="hljs-property">value</span> = <span class="hljs-literal">true</span>;
+  <span class="hljs-comment">// 파일을 먼저 올리고, 받은 주소로 게시글 생성</span>
+  <span class="hljs-keyword">if</span>(<span class="hljs-keyword">await</span> <span class="hljs-title function_">uploadImage</span>()) {
+    <span class="hljs-keyword">await</span> <span class="hljs-title function_">createPost</span>();
+  }
+  isSubmitting.<span class="hljs-property">value</span> = <span class="hljs-literal">false</span>;
+}</code></pre></div><div class="table-wrap"><table><thead><tr><th>단계</th><th>이유</th></tr></thead><tbody><tr><td>요청 중이면 무시</td><td>두 번 눌러 두 번 등록되지 않게 한다. 버튼도 <code>disabled</code>로 만든다</td></tr><tr><td>이전 안내 지우기</td><td>지난 요청의 안내가 남아 있으면 헷갈린다</td></tr><tr><td>화면의 확인</td><td>서버에 보내 볼 필요가 없는 것은 바로 알린다</td></tr><tr><td>올리기 → 등록</td><td>등록에는 이미지 주소가 필요하다(4장)</td></tr></tbody></table></div><ul>
+<li>폼은 <code>@submit.prevent</code>로 받는다. 브라우저가 페이지를 다시 여는 기본 동작을 막는다.</li>
+<li><code>novalidate</code>: 브라우저의 기본 입력 안내를 끄고 화면의 안내만 쓴다.</li>
+</ul>
+<h3 id="2-2-화면의-확인-범위">2-2. 화면의 확인 범위</h3><p>로그인과 회원가입은 <code>utils/validator/</code>의 함수로 <strong>형식까지</strong> 확인한다. 함수는 통과하면 빈 문자열, 실패하면 안내 문구를 돌려준다.</p>
+<div class="code"><div class="code-head"><span class="code-file"><span class="code-file-label">파일:</span> src/utils/validator/rule/userRule.js</span><button type="button" class="copy">복사</button></div><pre><code class="hljs"><span class="hljs-keyword">export</span> <span class="hljs-keyword">const</span> <span class="hljs-title function_">confirmPassword</span> = (<span class="hljs-params">password, passwordChk</span>) =&gt; {
+  <span class="hljs-keyword">if</span>(!passwordChk) {
+    <span class="hljs-keyword">return</span> <span class="hljs-string">&#x27;비밀번호 확인은 필수입니다.&#x27;</span>;
+  }
+
+  <span class="hljs-keyword">return</span> password === passwordChk ? <span class="hljs-string">&#x27;&#x27;</span> : <span class="hljs-string">&#x27;비밀번호 확인이 비밀번호와 같지 않습니다.&#x27;</span>;
+}</code></pre></div><p>작성 화면과 댓글은 <strong>비어 있는지만</strong> 확인하고 나머지는 서버의 <code>E21</code>로 안내한다.</p>
+<h3 id="2-3-이미지-미리보기">2-3. 이미지 미리보기</h3><div class="code"><div class="code-head"><span class="code-file"><span class="code-file-label">파일:</span> src/pages/posts/PostCreate.vue</span><button type="button" class="copy">복사</button></div><pre><code class="hljs"><span class="hljs-title function_">watch</span>(selectedFile, <span class="hljs-function">() =&gt;</span> {
+  <span class="hljs-keyword">if</span>(preview.<span class="hljs-property">value</span>) {
+    <span class="hljs-comment">// 기존에 생성된 메모리 URL이 있다면 해제 (메모리 누수 방지)</span>
+    <span class="hljs-variable constant_">URL</span>.<span class="hljs-title function_">revokeObjectURL</span>(preview.<span class="hljs-property">value</span>);
+  }
+  <span class="hljs-comment">// 파일 객체를 브라우저에서 접근 가능한 임시URL로 변환</span>
+  preview.<span class="hljs-property">value</span> = selectedFile.<span class="hljs-property">value</span> ? <span class="hljs-variable constant_">URL</span>.<span class="hljs-title function_">createObjectURL</span>(selectedFile.<span class="hljs-property">value</span>) : <span class="hljs-literal">null</span>;
+});</code></pre></div><p>파일을 서버에 올리기 전에도 브라우저 안의 임시 주소로 보여 줄 수 있다.</p>
+</section>
+<section class="part"><h2 id="3강-목록">3강. 목록</h2><div class="box goal" id="학습-목표-3"><p class="box-title">학습 목표</p><ul>
+<li>&quot;더 보기&quot; 방식의 목록을 만들 수 있다</li>
+<li>화면을 벗어날 때 스토어를 비우는 이유를 설명할 수 있다</li>
+</ul>
+</div><h3 id="3-1-상태">3-1. 상태</h3><p><code>usePostStore</code>는 게시글 기능의 스토어 하나다. 목록은 받은 항목(<code>items</code>)을 <strong>이어 붙인다.</strong></p>
+<div class="table-wrap"><table><thead><tr><th>상태</th><th>화면</th></tr></thead><tbody><tr><td>첫 응답 전</td><td>&quot;불러오는 중...&quot;</td></tr><tr><td>항목 0개</td><td>&quot;게시글이 없습니다.&quot;</td></tr><tr><td><code>hasNext</code>가 참</td><td>&quot;더 보기&quot; 버튼</td></tr></tbody></table></div><p>화면을 벗어나면 <code>clearPostIndex</code>로 비운다. 다시 들어오면 첫 페이지부터 불러온다.</p>
+<h3 id="3-2-화면을-벗어날-때-비우기">3-2. 화면을 벗어날 때 비우기</h3><p>스토어는 화면이 사라진 뒤에도 남아 있다. 비우지 않으면 다시 들어왔을 때 이전 목록이 보이고, 그 뒤에 새로 받은 항목이 이어 붙는다.</p>
+<div class="code"><div class="code-head"><span class="code-file"><span class="code-file-label">파일:</span> src/pages/posts/PostIndex.vue</span><button type="button" class="copy">복사</button></div><pre><code class="hljs"><span class="hljs-title function_">onBeforeUnmount</span>(postStore.<span class="hljs-property">clearPostIndex</span>);</code></pre></div><p><code>onBeforeUnmount</code>는 화면이 사라지기 직전에 실행되는 <strong>생명주기 훅</strong>이다. 여기서 <code>clearPostIndex</code>를 불러 스토어를 처음 상태로 되돌린다.</p>
+</section>
+<section class="part"><h2 id="4강-상세">4강. 상세</h2><div class="box goal" id="학습-목표-4"><p class="box-title">학습 목표</p><ul>
+<li>한 화면의 여러 동작과 확인창을 상태로 관리할 수 있다</li>
+</ul>
+</div><h3 id="4-1-상세-조회">4-1. 상세 조회</h3><div class="code"><div class="code-head"><span class="code-file"><span class="code-file-label">파일:</span> src/stores/post/usePostStore.js</span><button type="button" class="copy">복사</button></div><pre><code class="hljs">  <span class="hljs-keyword">const</span> <span class="hljs-title function_">getPost</span> = <span class="hljs-keyword">async</span> (<span class="hljs-params">id</span>) =&gt; {
+    <span class="hljs-comment">// 이전에 보던 게시글이 보이지 않도록 먼저 비움</span>
+    post.<span class="hljs-property">value</span> = <span class="hljs-literal">null</span>;
+
+    <span class="hljs-keyword">const</span> url = <span class="hljs-string">`/api/posts/<span class="hljs-subst">${id}</span>`</span>;
+    <span class="hljs-keyword">const</span> result = <span class="hljs-keyword">await</span> myAxios.<span class="hljs-title function_">get</span>(url);
+
+    post.<span class="hljs-property">value</span> = result.<span class="hljs-property">data</span>.<span class="hljs-property">payload</span>;
+  }</code></pre></div><p><code>post</code>를 먼저 <code>null</code>로 비우므로, 응답이 오기 전에는 이전 게시글 대신 &quot;불러오는 중...&quot;이 보인다. 화면을 벗어날 때도 <code>onBeforeUnmount(postStore.clearPostShow)</code>로 <code>post</code>를 비운다.</p>
+<p>실패도 늦게 올 수 있다. 화면 안에서 안내하기로 정하지 않은 실패는 그 화면을 벗어난 뒤에 도착해도 <code>moveToError</code>가 오류 화면으로 옮긴다.</p>
+<h3 id="4-2-다시-조회하지-않고-반영">4-2. 다시 조회하지 않고 반영</h3><p>좋아요와 댓글은 상세 전체를 다시 부르지 않고 <strong>응답의 값으로</strong> 바꾼다.</p>
+<div class="code"><div class="code-head"><span class="code-file"><span class="code-file-label">파일:</span> src/stores/post/usePostStore.js</span><button type="button" class="copy">복사</button></div><pre><code class="hljs">    <span class="hljs-keyword">const</span> result = <span class="hljs-keyword">await</span> myAxios.<span class="hljs-title function_">post</span>(<span class="hljs-string">`/api/posts/<span class="hljs-subst">${postId}</span>/likes`</span>);
+    <span class="hljs-comment">// 응답을 기다리는 동안 상세를 벗어났으면(`post`를 비웠으면) 반영하지 않음</span>
+    <span class="hljs-keyword">if</span>(post.<span class="hljs-property">value</span>) {
+      post.<span class="hljs-property">value</span>.<span class="hljs-property">liked</span> = result.<span class="hljs-property">data</span>.<span class="hljs-property">payload</span>.<span class="hljs-property">liked</span>;
+      post.<span class="hljs-property">value</span>.<span class="hljs-property">likeCount</span> = result.<span class="hljs-property">data</span>.<span class="hljs-property">payload</span>.<span class="hljs-property">likeCount</span>;
+    }</code></pre></div><p>응답을 기다리는 동안 화면을 벗어나면 <code>post</code>가 <code>null</code>이 된다. <code>null</code>의 속성을 바꾸려 하면 오류가 나므로 <code>post</code>가 있을 때만 반영한다.</p>
+<h3 id="4-3-요청-중인-버튼">4-3. 요청 중인 버튼</h3><p>좋아요, 댓글 등록, 댓글 삭제, 게시글 삭제는 각각 요청 중 상태(<code>isLiking</code> 등)를 둔다. 한 동작을 처리하는 동안 <strong>그 동작의 버튼만</strong> 막는다.</p>
+<h3 id="4-4-확인창">4-4. 확인창</h3><p>확인창은 상태 하나로 관리한다.</p>
+<div class="code"><div class="code-head"><span class="code-file"><span class="code-file-label">파일:</span> src/pages/posts/PostShow.vue</span><button type="button" class="copy">복사</button></div><pre><code class="hljs"><span class="hljs-comment">// 열린 확인창: null | { type: &#x27;post-delete&#x27; } | { type: &#x27;comment-delete&#x27;, commentId } | { type: &#x27;post-gone&#x27; }</span>
+<span class="hljs-keyword">const</span> dialog = <span class="hljs-title function_">ref</span>(<span class="hljs-literal">null</span>);</code></pre></div><p>여러 개의 참/거짓 값을 두면 두 창이 동시에 열린 상태가 생길 수 있다. 값 하나면 <strong>한 번에 하나만</strong> 열린다.</p>
+<div class="code"><div class="code-head"><span class="code-file"><span class="code-file-label">파일:</span> src/components/dialog/MyDialog.vue</span><button type="button" class="copy">복사</button></div><pre><code class="hljs"><span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;dialog-backdrop&quot;</span>&gt;</span>
+  <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;dialog&quot;</span> <span class="hljs-attr">role</span>=<span class="hljs-string">&quot;dialog&quot;</span> <span class="hljs-attr">aria-modal</span>=<span class="hljs-string">&quot;true&quot;</span>&gt;</span>
+    <span class="hljs-tag">&lt;<span class="hljs-name">p</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;dialog-text&quot;</span>&gt;</span>{{ props.text }}<span class="hljs-tag">&lt;/<span class="hljs-name">p</span>&gt;</span></code></pre></div><ul>
+<li><code>.dialog-backdrop</code>이 <code>position: fixed</code>, <code>inset: 0</code>으로 <strong>화면 전체를 덮고</strong>, 그 위 가운데에 창(<code>.dialog</code>)을 둔다. 덮개가 클릭을 받으므로 뒤의 화면을 마우스로 누를 수 없다.</li>
+<li>바깥을 누르거나 <code>Esc</code>를 눌러도 닫히지 않는다. <strong>창의 버튼으로만</strong> 닫는다.</li>
+<li>부모(<code>PostShow</code>)가 <code>v-if</code>로 열고 닫는다. <code>confirm</code>, <code>cancel</code> 이벤트로 어느 버튼을 눌렀는지 알린다.</li>
+</ul>
+</section>
+<section class="part"><h2 id="확인하기">확인하기</h2><ol class="checklist" start="1"><li><input type="checkbox" data-check="11-frontend-screens:1" aria-label="확인함"><div>로그인 화면에서 빈 값으로 제출하면 요청이 나가지 않고 칸 아래에 안내가 보인다. (Network 탭으로 확인)</div></li><li><input type="checkbox" data-check="11-frontend-screens:2" aria-label="확인함"><div>Network 탭의 속도를 느리게 설정하고 작성 버튼을 여러 번 눌러 본다.</div></li><li><input type="checkbox" data-check="11-frontend-screens:3" aria-label="확인함"><div>백엔드를 끄고 목록을 새로 연다. 오류 화면의 안내를 확인한다.</div></li><li><input type="checkbox" data-check="11-frontend-screens:4" aria-label="확인함"><div>상세 화면을 연 상태에서, 다른 브라우저의 <code>SUPER</code> 계정으로 그 게시글(본인 작성)을 삭제한다. 원래 화면에서 좋아요를 누르면 &quot;삭제된 게시글입니다.&quot; 확인창이 보인다. (두 브라우저는 서로 다른 계정을 쓴다.)</div></li><li><input type="checkbox" data-check="11-frontend-screens:5" aria-label="확인함"><div>삭제 확인창을 연 상태에서 뒤 화면의 버튼을 눌러도 반응하지 않고, 창 바깥을 누르거나 <code>Esc</code>를 눌러도 닫히지 않는지 확인한다.</div></li><li><input type="checkbox" data-check="11-frontend-screens:6" aria-label="확인함"><div>목록에서 게시글 A를 열었다가 목록으로 돌아가 게시글 B를 연다. B를 열 때 A의 내용이 보이지 않고 &quot;불러오는 중...&quot;이 먼저 보이는지 확인한다.</div></li></ol></section>
+<section class="part"><h2 id="이-챕터에서-본-것">이 챕터에서 본 것</h2><div class="table-wrap"><table><thead><tr><th>항목</th><th>위치</th></tr></thead><tbody><tr><td>공통 오류 처리</td><td><code>src/utils/error.js</code></td></tr><tr><td>오류 화면</td><td><code>src/pages/errors</code>, <code>src/stores/error</code></td></tr><tr><td>게시글 상태</td><td><code>src/stores/post/usePostStore.js</code></td></tr><tr><td>확인창</td><td><code>src/components/dialog/MyDialog.vue</code></td></tr></tbody></table></div></section>
+<section class="part"><h2 id="교재를-마치며">교재를 마치며</h2><p>v1은 하나의 애플리케이션이 모든 기능을 처리한다. 다음 과정(v2)에서는 서비스를 나누고, 그때 지금의 구조에서 무엇이 달라져야 하는지 다룬다. 아래 질문을 미리 생각해 본다.</p>
+<ol>
+<li>인증 서비스와 게시글 서비스의 데이터베이스가 나뉘면, 상세 조회의 작성자 조인은 어떻게 될까?</li>
+<li>토큰 필터는 각 서비스에 모두 있어야 할까, 앞단 한 곳에 있으면 될까?</li>
+</ol>
+</section></article><nav class="pager"><a class="prev" href="textbook-10-frontend-auth.html"><span>이전</span>10. API 요청과 로그인 상태</a><span></span></nav>
+</main>
+<nav class="toc" aria-label="이 문서의 목차"><p class="nav-title">이 문서의 목차</p><ul><li class="d2"><a href="#1강-오류-처리">1강. 오류 처리</a></li><li class="d3"><a href="#1-1-원칙">1-1. 원칙</a></li><li class="d3"><a href="#1-2-공통-오류-처리-함수">1-2. 공통 오류 처리 함수</a></li><li class="d3"><a href="#1-3-오류-화면">1-3. 오류 화면</a></li><li class="d2"><a href="#2강-입력-화면-로그인-회원가입-작성">2강. 입력 화면: 로그인, 회원가입, 작성</a></li><li class="d3"><a href="#2-1-제출의-순서">2-1. 제출의 순서</a></li><li class="d3"><a href="#2-2-화면의-확인-범위">2-2. 화면의 확인 범위</a></li><li class="d3"><a href="#2-3-이미지-미리보기">2-3. 이미지 미리보기</a></li><li class="d2"><a href="#3강-목록">3강. 목록</a></li><li class="d3"><a href="#3-1-상태">3-1. 상태</a></li><li class="d3"><a href="#3-2-화면을-벗어날-때-비우기">3-2. 화면을 벗어날 때 비우기</a></li><li class="d2"><a href="#4강-상세">4강. 상세</a></li><li class="d3"><a href="#4-1-상세-조회">4-1. 상세 조회</a></li><li class="d3"><a href="#4-2-다시-조회하지-않고-반영">4-2. 다시 조회하지 않고 반영</a></li><li class="d3"><a href="#4-3-요청-중인-버튼">4-3. 요청 중인 버튼</a></li><li class="d3"><a href="#4-4-확인창">4-4. 확인창</a></li><li class="d2"><a href="#확인하기">확인하기</a></li><li class="d2"><a href="#이-챕터에서-본-것">이 챕터에서 본 것</a></li><li class="d2"><a href="#교재를-마치며">교재를 마치며</a></li></ul></nav>
+</div>
+<script src="assets/mermaid.min.js"></script>
+<script src="assets/search-index.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

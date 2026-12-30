@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>7. 인가 · meerkatgram 교육 문서</title>
+<link rel="stylesheet" href="assets/highlight.css">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-base="">
+<header class="top">
+  <button type="button" class="menu" aria-controls="side" aria-expanded="false">목록</button>
+  <a class="brand" href="../index.html">meerkatgram <span>교육 문서</span></a>
+  <div class="search"><input type="search" id="q" placeholder="문서 검색 (예: 갱신, E21, POL-AUTH-05)" autocomplete="off"><div id="results" hidden></div></div>
+</header>
+<div class="layout">
+<nav class="side" id="side"><ul><li><a href="../index.html">시작 페이지</a></li></ul><p class="nav-title">교재</p><ul><li><a href="textbook-00-orientation.html">0. 오리엔테이션</a></li><li><a href="textbook-01-setup.html">1. 환경 준비와 실행</a></li><li><a href="textbook-02-backend-structure.html">2. 백엔드 구조와 공통 처리</a></li><li><a href="textbook-03-database-mybatis.html">3. 데이터베이스와 MyBatis</a></li><li><a href="textbook-04-image-upload.html">4. 이미지 올리기</a></li><li><a href="textbook-05-signup.html">5. 회원가입</a></li><li><a href="textbook-06-login-token.html">6. 로그인과 토큰</a></li><li><a href="textbook-07-authorization.html" class="current" aria-current="page">7. 인가</a></li><li><a href="textbook-08-post-comment-like.html">8. 게시글, 댓글, 좋아요</a></li><li><a href="textbook-09-frontend-structure.html">9. 클라이언트 구조</a></li><li><a href="textbook-10-frontend-auth.html">10. API 요청과 로그인 상태</a></li><li><a href="textbook-11-frontend-screens.html">11. 화면</a></li></ul><p class="nav-title">플로우차트</p><ul><li><a href="flowcharts.html">플로우차트 모음</a></li></ul><p class="nav-title">설계 문서</p><ul><li><a href="01-business-policy.html">정책서</a></li><li><a href="02-requirements-specification.html">요구사항 명세서</a></li><li><a href="03-architecture-design.html">아키텍처 설계서</a></li><li><a href="04-database-erd-design.html">ERD 설계서</a></li><li><a href="05-api-design.html">API 설계서</a></li><li><a href="06-screen-design.html">화면 설계서</a></li></ul><p class="nav-title">화면 시안</p><ul><li><a href="prototype/screens.html" target="_blank" rel="noopener">시안 열기</a></li></ul></nav>
+<main>
+<article class="doc book doc-07-authorization"><p class="kind">교재</p><h1>7. 인가</h1><div class="added summary"><p class="added-tag">덧붙인 요약 · 기준은 아래 본문</p><ul>
+<li><strong>인증</strong>은 &quot;누구인가&quot;, <strong>인가</strong>는 &quot;이 일을 할 수 있는가&quot;다</li>
+<li>필터는 토큰으로 사용자를 확인하고, 권한은 컨트롤러의 <code>@PreAuthorize</code>가 확인한다</li>
+<li>&quot;본인이 쓴 것인가&quot;는 데이터를 조회해야 하므로 서비스가 확인한다</li>
+<li>로그인하지 않았으면 <code>E02</code>, 권한이 부족하면 <code>E03</code>이다</li>
+</ul>
+</div><div class="table-wrap"><table><thead><tr><th>용어</th><th>질문</th><th>담당</th></tr></thead><tbody><tr><td><strong>인증</strong> (Authentication)</td><td>이 요청을 보낸 사람이 누구인가?</td><td><code>JwtAuthenticationFilter</code></td></tr><tr><td><strong>인가</strong> (Authorization)</td><td>이 사람이 이 일을 할 수 있는가?</td><td><code>@PreAuthorize</code>, 서비스의 작성자 확인</td></tr></tbody></table></div><aside class="callout tip"><p>쉽게 말하면: 인증은 신분증 확인, 인가는 &quot;이 방에 들어갈 수 있는 신분인가&quot;의 확인이다.</p>
+</aside><section class="part"><h2 id="1강-보안-설정">1강. 보안 설정</h2><div class="box goal" id="학습-목표"><p class="box-title">학습 목표</p><ul>
+<li>설정한 항목이 각각 무엇을 끄고 켜는지 설명할 수 있다</li>
+</ul>
+</div><div class="code"><div class="code-head"><span class="code-file"><span class="code-file-label">파일:</span> global/security/config/SecurityConfiguration.java</span><button type="button" class="copy">복사</button></div><pre><code class="hljs">        <span class="hljs-keyword">return</span> httpSecurity
+            .sessionManagement(session -&gt; session.sessionCreationPolicy(SessionCreationPolicy.STATELESS)) <span class="hljs-comment">// 세션 비활성화</span>
+            .httpBasic(AbstractHttpConfigurer::disable) <span class="hljs-comment">// 화면 생성 비활성화</span>
+            .formLogin(AbstractHttpConfigurer::disable) <span class="hljs-comment">// 폼로그인 기능 비활성화</span>
+            .logout(AbstractHttpConfigurer::disable) <span class="hljs-comment">// 기본 로그아웃 기능 비활성화</span>
+            .csrf(AbstractHttpConfigurer::disable) <span class="hljs-comment">// CSRF 토큰 인증 비활성화</span>
+            .cors(Customizer.withDefaults()) <span class="hljs-comment">// `corsConfigurationSource` 빈 적용</span>
+            .addFilterBefore(<span class="hljs-keyword">new</span> <span class="hljs-title class_">JwtAuthenticationFilter</span>(jwtProvider, jwtProperties, objectMapper), UsernamePasswordAuthenticationFilter.class)
+            .authorizeHttpRequests(request -&gt; request.anyRequest().permitAll()) <span class="hljs-comment">// 인증 여부와 무관하게 모든 요청 통과</span>
+            .build();</code></pre></div><ul>
+<li><code>STATELESS</code>: 서버에 로그인 세션을 만들지 않는다.</li>
+<li>기본 로그인 화면, 기본 로그아웃은 쓰지 않으므로 끈다.</li>
+<li><strong><code>csrf</code> 끄기:</strong> CSRF 공격은 브라우저가 <strong>쿠키를 자동으로 보내는 것</strong>을 악용한다. 이 서비스에서 로그인한 사용자의 기능은 <code>Authorization</code> 헤더의 토큰으로 사용자를 확인하며, 이 헤더는 자동으로 붙지 않는다. 쿠키로 사용자를 확인하는 것은 갱신 API 하나이고, 허용하지 않은 출처의 화면은 CORS 때문에 그 응답(새 액세스 토큰)을 읽을 수 없다. 쿠키의 <code>SameSite</code>는 따로 지정하지 않아 브라우저의 기본 정책을 따른다(<a class="ref" href="03-architecture-design.html#DEC-ARCH-05" title="리프레시 토큰은 HttpOnly 쿠키로 전달하고 서버에 저장하며, 갱신할 때마다 바꾼다. 토큰마다 서로 다른 값을 갖게 하고, 저장한 값이 이번에 사용한 토큰일 때만 바꾼다. 액세스 토큰은 화면의 메모리에만 둔다. 웹 클라이언트와 API 서버는 같은 사이트에서 실행하는 것을 전제로 한다"><code>DEC-ARCH-05</code></a>). <strong>쿠키로 인증하는 기능을 늘릴 때는 CSRF를 다시 검토해야 한다.</strong></li>
+<li><strong><code>permitAll()</code>:</strong> URL 단위로는 모두 통과시키고, <strong>권한은 컨트롤러의 메서드에 선언</strong>한다. 어떤 API에 어떤 권한이 필요한지 그 메서드 바로 위에서 보인다.</li>
+</ul>
+<h3 id="cors">CORS</h3><p>화면(<code>:5173</code>)과 API 서버(<code>:8080</code>)는 <strong>출처가 다르다.</strong> 브라우저는 서버가 허용한 출처의 화면만 응답을 읽게 한다.</p>
+<div class="code"><div class="code-head"><span class="code-file"><span class="code-file-label">파일:</span> global/security/config/SecurityConfiguration.java</span><button type="button" class="copy">복사</button></div><pre><code class="hljs">        <span class="hljs-type">CorsConfiguration</span> <span class="hljs-variable">configuration</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">CorsConfiguration</span>();
+        configuration.setAllowedOrigins(corsProperties.allowedOrigins());
+        configuration.setAllowedMethods(List.of(<span class="hljs-string">&quot;GET&quot;</span>, <span class="hljs-string">&quot;POST&quot;</span>, <span class="hljs-string">&quot;PUT&quot;</span>, <span class="hljs-string">&quot;PATCH&quot;</span>, <span class="hljs-string">&quot;DELETE&quot;</span>, <span class="hljs-string">&quot;OPTIONS&quot;</span>));
+        configuration.setAllowedHeaders(List.of(<span class="hljs-string">&quot;*&quot;</span>));
+        configuration.setAllowCredentials(<span class="hljs-literal">true</span>);</code></pre></div><ul>
+<li><code>allowCredentials</code>: 쿠키를 담은 요청을 허용한다. 화면 쪽에서도 <code>withCredentials</code>를 켜야 한다(10장).</li>
+<li>허용 출처는 <code>CORS_ALLOW_ORIGIN</code>에 정확히 적는다.</li>
+<li>CORS는 <strong>브라우저의 규칙</strong>이다. <code>curl</code> 같은 도구의 요청을 막지 않으므로 인증과 인가를 대신하지 못한다.</li>
+</ul>
+<div class="box recap" id="1강-정리"><p class="box-title">1강 정리</p><ul>
+<li>URL은 모두 통과시키고 메서드에서 권한을 확인한다</li>
+<li>CORS는 접근 제어가 아니다</li>
+</ul>
+</div></section>
+<section class="part"><h2 id="2강-토큰-필터">2강. 토큰 필터</h2><div class="box goal" id="학습-목표-2"><p class="box-title">학습 목표</p><ul>
+<li>토큰이 <code>SecurityContext</code>의 인증 정보가 되는 과정을 설명할 수 있다</li>
+</ul>
+</div><h3 id="2-1-처리">2-1. 처리</h3><div class="added"><p class="added-tag">이해를 돕는 덧붙임</p><figure class="diagram"><pre class="mermaid">%% flow: 백엔드 | 토큰 필터 | 토큰이 없으면 그대로 통과시키고, 있으면 검사한다. 잘못된 토큰은 여기서 바로 거부한다.
+flowchart TD
+  S([&quot;요청&quot;]) --&gt; A{&quot;토큰을 검사하지 않는&lt;br/&gt;경로인가?&lt;br/&gt;(로그인, 갱신)&quot;}
+  A --&gt;|예| P([&quot;필터를 거치지 않고 다음으로&quot;])
+  A --&gt;|아니오| B{&quot;Authorization 헤더에&lt;br/&gt;Bearer 토큰이 있는가?&quot;}
+  B --&gt;|아니오| N([&quot;로그인하지 않은 상태로 다음으로&lt;br/&gt;막을지는 권한 선언이 판단&quot;])
+  B --&gt;|예| C{&quot;올바른 토큰인가?&quot;}
+  C --&gt;|아니오| E[&quot;E04로 바로 응답&quot;]
+  C --&gt;|예| D([&quot;회원 번호와 역할을 저장하고&lt;br/&gt;로그인한 상태로 다음으로&quot;])
+  classDef err fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
+  class E err</pre></figure></div><div class="code"><div class="code-head"><span class="code-file"><span class="code-file-label">파일:</span> global/security/filter/JwtAuthenticationFilter.java</span><button type="button" class="copy">복사</button></div><pre><code class="hljs">        <span class="hljs-type">Optional</span>&lt;String&gt; <span class="hljs-variable">accessToken</span> <span class="hljs-operator">=</span> <span class="hljs-built_in">this</span>.extractAccessToken(request);
+
+        <span class="hljs-keyword">if</span>(accessToken.isPresent()) {
+            <span class="hljs-keyword">try</span> {
+                <span class="hljs-type">JwtPayloadDTO</span> <span class="hljs-variable">payload</span> <span class="hljs-operator">=</span> jwtProvider.extractAccessTokenClaims(accessToken.get());
+
+                <span class="hljs-type">Authentication</span> <span class="hljs-variable">authentication</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">UsernamePasswordAuthenticationToken</span>(
+                    String.valueOf(payload.userId())
+                    , <span class="hljs-literal">null</span>
+                    , List.of(<span class="hljs-keyword">new</span> <span class="hljs-title class_">SimpleGrantedAuthority</span>(<span class="hljs-string">&quot;ROLE_&quot;</span> + payload.role()))
+                );
+                SecurityContextHolder.getContext().setAuthentication(authentication);
+            } <span class="hljs-keyword">catch</span> (BusinessException e) {
+                log.debug(e.getMessage(), e);
+                <span class="hljs-built_in">this</span>.writeErrorResponse(response, e.getCustomErrorCode());
+                <span class="hljs-keyword">return</span>;
+            }
+        }
+
+        filterChain.doFilter(request, response);</code></pre></div><div class="table-wrap"><table><thead><tr><th>요청</th><th>결과</th></tr></thead><tbody><tr><td>토큰이 없다</td><td>인증 정보 없이 통과한다. 막을지는 메서드가 정한다</td></tr><tr><td>올바른 토큰</td><td>회원 번호와 권한을 <code>SecurityContext</code>에 넣고 통과한다</td></tr><tr><td>잘못된 토큰</td><td><strong>여기서 <code>E04</code>로 응답하고 끝낸다.</strong> 누구나 부를 수 있는 API도 같다</td></tr></tbody></table></div><ul>
+<li><strong>데이터베이스를 조회하지 않는다.</strong> 회원 번호와 역할은 서명을 확인한 토큰의 값이다(<a class="ref" href="03-architecture-design.html#DEC-ARCH-03" title="서버에 로그인 세션을 두지 않고, 로그인이 필요한 요청은 액세스 토큰으로 사용자를 확인한다"><code>DEC-ARCH-03</code></a>).</li>
+<li>필터는 컨트롤러 <strong>앞</strong>에서 실행되므로 <code>@RestControllerAdvice</code>가 예외를 받지 못한다. 그래서 공통 형식의 응답을 직접 쓴다.</li>
+<li>필터를 <code>@Component</code>로 등록하지 않고 설정에서 <code>new</code>로 만든다. 빈으로 등록하면 서블릿 필터로도 등록돼 두 곳에 걸린다.</li>
+</ul>
+<h3 id="2-2-토큰을-검사하지-않는-경로">2-2. 토큰을 검사하지 않는 경로</h3><div class="code"><div class="code-head"><span class="code-file"><span class="code-file-label">파일:</span> global/security/constant/SecurityPaths.java</span><button type="button" class="copy">복사</button></div><pre><code class="hljs">    <span class="hljs-keyword">public</span> <span class="hljs-keyword">static</span> <span class="hljs-keyword">final</span> <span class="hljs-type">String</span> <span class="hljs-variable">LOGIN</span> <span class="hljs-operator">=</span> <span class="hljs-string">&quot;/api/auth/login&quot;</span>;
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">static</span> <span class="hljs-keyword">final</span> <span class="hljs-type">String</span> <span class="hljs-variable">REISSUE_TOKEN</span> <span class="hljs-operator">=</span> <span class="hljs-string">&quot;/api/auth/reissue-token&quot;</span>;
+
+    <span class="hljs-comment">// 만료된 Access Token을 함께 보내도 처리해야 해서 JWT 검사를 하지 않는 경로</span>
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">static</span> <span class="hljs-keyword">final</span> <span class="hljs-type">Set</span>&lt;String&gt; <span class="hljs-variable">JWT_SKIP_PATHS</span> <span class="hljs-operator">=</span> Set.of(LOGIN, REISSUE_TOKEN);</code></pre></div><p>갱신은 <strong>액세스 토큰이 만료됐을 때</strong> 부른다. 만료된 토큰이 함께 왔다고 거부하면 갱신할 수 없다. 컨트롤러의 매핑과 필터가 같은 상수를 써서 경로가 어긋나지 않게 한다.</p>
+<div class="box recap" id="2강-정리"><p class="box-title">2강 정리</p><ul>
+<li>필터는 &quot;누구인지&quot;만 정한다. 막는 판단은 뒤에서 한다</li>
+<li>단, 잘못된 토큰은 바로 거부한다</li>
+</ul>
+</div></section>
+<section class="part"><h2 id="3강-메서드-권한">3강. 메서드 권한</h2><div class="box goal" id="학습-목표-3"><p class="box-title">학습 목표</p><ul>
+<li><code>@PreAuthorize</code>로 로그인과 역할을 확인할 수 있다</li>
+<li><code>E02</code>와 <code>E03</code>의 차이를 설명할 수 있다</li>
+</ul>
+</div><h3 id="3-1-선언">3-1. 선언</h3><p><code>@EnableMethodSecurity</code>를 설정에 두었으므로 <code>@PreAuthorize</code>를 쓸 수 있다.</p>
+<div class="table-wrap"><table><thead><tr><th>선언</th><th>의미</th><th>예</th></tr></thead><tbody><tr><td>없음</td><td>누구나</td><td>게시글 목록</td></tr><tr><td><code>isAuthenticated()</code></td><td>로그인한 회원</td><td>상세, 작성, 댓글, 좋아요, 로그아웃</td></tr><tr><td><code>hasRole('SUPER')</code></td><td><code>SUPER</code> 회원</td><td>게시글 삭제, 댓글 삭제</td></tr></tbody></table></div><div class="code"><div class="code-head"><span class="code-file"><span class="code-file-label">파일:</span> domain/post/controller/PostController.java</span><button type="button" class="copy">복사</button></div><pre><code class="hljs">    <span class="hljs-meta">@PreAuthorize(&quot;hasRole(&#x27;SUPER&#x27;)&quot;)</span>
+    <span class="hljs-meta">@DeleteMapping(&quot;/{id}&quot;)</span>
+    <span class="hljs-keyword">public</span> <span class="hljs-type">ResponseEntity</span>&lt;GlobalResponseDTO&lt;Void&gt;&gt; <span class="hljs-title function_">destroy</span><span class="hljs-params">(
+        <span class="hljs-meta">@Parameter(description = &quot;게시글 번호&quot;, example = &quot;1&quot;)</span> <span class="hljs-meta">@Min(value = 1)</span> <span class="hljs-meta">@PathVariable</span> Long id,
+        Authentication authentication
+    )</span> {
+        <span class="hljs-type">long</span> <span class="hljs-variable">userId</span> <span class="hljs-operator">=</span> Long.parseLong(authentication.getName());
+        postService.destroy(id, userId);</code></pre></div><ul>
+<li><code>hasRole('SUPER')</code>는 권한 목록에서 <strong><code>ROLE_SUPER</code></strong>를 찾는다. 그래서 필터에서 <code>&quot;ROLE_&quot; +</code> 를 붙였다.</li>
+<li><code>authentication.getName()</code>은 필터에서 넣은 <strong>회원 번호</strong>다. 사용자 번호를 요청 본문이나 주소에서 받지 않는다. 받으면 남의 번호를 보낼 수 있다.</li>
+</ul>
+<h3 id="3-2-401과-403">3-2. 401과 403</h3><p>권한 확인에 실패하면 Spring Security는 <code>AccessDeniedException</code>을 던진다. 로그인 여부에 따라 두 가지로 응답한다.</p>
+<div class="code"><div class="code-head"><span class="code-file"><span class="code-file-label">파일:</span> global/error/GlobalExceptionHandler.java</span><button type="button" class="copy">복사</button></div><pre><code class="hljs">        <span class="hljs-comment">// 현재 로그인한 사용자의 정보를 컨텍스트에서 확인</span>
+        <span class="hljs-type">Authentication</span> <span class="hljs-variable">authentication</span> <span class="hljs-operator">=</span> SecurityContextHolder.getContext().getAuthentication();
+
+        <span class="hljs-comment">// 로그인하지 않은 익명 사용자가 접근한 경우 (인증 실패 - 401)</span>
+        <span class="hljs-keyword">if</span> (authentication <span class="hljs-keyword">instanceof</span> AnonymousAuthenticationToken) {
+            <span class="hljs-keyword">return</span> <span class="hljs-built_in">this</span>.generateErrorResponse(CustomErrorCode.UNAUTHENTICATED_ERROR); <span class="hljs-comment">// E02</span>
+        }
+
+        <span class="hljs-comment">// 로그인은 했으나 권한(Role)이 부족한 경우 (인가 실패 - 403)</span>
+        <span class="hljs-keyword">return</span> <span class="hljs-built_in">this</span>.generateErrorResponse(CustomErrorCode.FORBIDDEN_ERROR);</code></pre></div><div class="box recap" id="3강-정리"><p class="box-title">3강 정리</p><ul>
+<li>로그인하지 않았으면 <code>E02</code>, 로그인했지만 권한이 없으면 <code>E03</code>이다</li>
+</ul>
+</div></section>
+<section class="part"><h2 id="4강-작성자-확인">4강. 작성자 확인</h2><div class="added"><p class="added-tag">이해를 돕는 덧붙임</p><figure class="diagram"><pre class="mermaid">%% flow: 백엔드 | 게시글 삭제의 확인 순서 | 로그인과 역할은 메서드 선언이, 대상과 작성자는 서비스가 확인한다.
+flowchart TD
+  S([&quot;DELETE /api/posts/{id}&quot;]) --&gt; T{&quot;액세스 토큰이&lt;br/&gt;올바른가?&lt;br/&gt;(헤더가 있을 때)&quot;}
+  T --&gt;|아니오| E4[&quot;E04&quot;]
+  T --&gt;|예| V{&quot;게시글 번호가&lt;br/&gt;1 이상인가?&quot;}
+  V --&gt;|아니오| E21[&quot;E21&quot;]
+  V --&gt;|예| A{&quot;로그인했는가?&quot;}
+  A --&gt;|아니오| E2[&quot;E02&quot;]
+  A --&gt;|예| B{&quot;SUPER 회원인가?&quot;}
+  B --&gt;|아니오| E3[&quot;E03&quot;]
+  B --&gt;|예| C{&quot;삭제되지 않은&lt;br/&gt;게시글이 있는가?&quot;}
+  C --&gt;|아니오| E10[&quot;E10&quot;]
+  C --&gt;|예| D{&quot;내가 쓴 게시글인가?&quot;}
+  D --&gt;|아니오| E3
+  D --&gt;|예| OK([&quot;댓글, 좋아요, 게시글을&lt;br/&gt;함께 숨김&quot;])
+  classDef err fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
+  class E4,E21,E2,E3,E10 err</pre></figure></div><div class="box goal" id="학습-목표-4"><p class="box-title">학습 목표</p><ul>
+<li>역할 확인만으로 부족한 이유를 설명할 수 있다</li>
+</ul>
+</div><p><code>hasRole('SUPER')</code>는 &quot;SUPER 회원인가&quot;만 확인한다. 삭제 규칙은 <strong>&quot;SUPER 회원이 본인이 작성한 것만&quot;</strong>이다(<a class="ref" href="01-business-policy.html#POL-AUTH-02" title="삭제 권한"><code>POL-AUTH-02</code></a>). 대상의 작성자는 데이터를 조회해야 알 수 있으므로 서비스에서 확인한다.</p>
+<div class="code"><div class="code-head"><span class="code-file"><span class="code-file-label">파일:</span> domain/post/service/PostService.java</span><button type="button" class="copy">복사</button></div><pre><code class="hljs">        <span class="hljs-comment">// 게시글 조회</span>
+        <span class="hljs-type">Post</span> <span class="hljs-variable">post</span> <span class="hljs-operator">=</span> postMapper.findById(id)
+            .orElseThrow(() -&gt; <span class="hljs-keyword">new</span> <span class="hljs-title class_">BusinessException</span>(CustomErrorCode.NOT_FOUND_RESOURCE_ERROR, <span class="hljs-string">&quot;이미 삭제된 게시글: &quot;</span> + id));
+
+        <span class="hljs-comment">// 작성자 체크</span>
+        <span class="hljs-keyword">if</span>(post.getUserId() != userId) {
+            <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">BusinessException</span>(CustomErrorCode.FORBIDDEN_ERROR, <span class="hljs-string">&quot;게시글 삭제 실패: 작성자 다름&quot;</span>);
+        }</code></pre></div><p>작성자가 다른 경우도 응답은 <code>E03</code>이다. 댓글 삭제도 같은 방식이다.</p>
+<aside class="callout note"><p>화면은 삭제할 수 있는 회원에게만 삭제 버튼을 보여 준다. 그것은 <strong>편의</strong>일 뿐이다. API는 버튼 없이도 부를 수 있으므로 <strong>서버의 확인이 실제 권한</strong>이다.</p>
+</aside></section>
+<section class="part"><h2 id="5강-확인하는-순서">5강. 확인하는 순서</h2><div class="added"><p class="added-tag">이해를 돕는 덧붙임</p><figure class="diagram"><pre class="mermaid">%% flow: 백엔드 | 요청을 확인하는 순서 (인가) | 한 요청이 여러 조건에 걸리면 먼저 확인하는 것의 오류가 응답된다.
+flowchart TD
+  A[&quot;① 액세스 토큰&quot;] --&gt;|&quot;잘못됐으면 E04&quot;| X1[&quot;거부&quot;]
+  A --&gt;|통과| B[&quot;② 입력 값의 형식&quot;]
+  B --&gt;|&quot;틀리면 E21&quot;| X1
+  B --&gt;|통과| C[&quot;③ 로그인&quot;]
+  C --&gt;|&quot;토큰이 없으면 E02&quot;| X1
+  C --&gt;|통과| D[&quot;④ 역할&quot;]
+  D --&gt;|&quot;아니면 E03&quot;| X1
+  D --&gt;|통과| E[&quot;⑤ 대상과 작성자&quot;]
+  E --&gt;|&quot;E10 또는 E03&quot;| X1
+  E --&gt;|통과| OK[&quot;처리&quot;]</pre></figure></div><p>한 요청이 여러 조건에 걸리면 먼저 확인하는 것의 오류가 응답된다.</p>
+<div class="code"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy">복사</button></div><pre><code class="hljs">1. 액세스 토큰이 잘못됨        → E04   (필터)
+2. 입력 값의 형식이 틀림       → E21   (요청 값 바인딩, 검증)
+3. 로그인이 필요한데 토큰 없음  → E02   (@PreAuthorize)
+4. 필요한 역할이 아님          → E03   (@PreAuthorize)
+5. 대상이 없음, 작성자가 다름   → E10, E03  (서비스)</code></pre></div><ul>
+<li>입력 검증은 컨트롤러 메서드를 부르기 전에 일어나서 <code>@PreAuthorize</code>보다 먼저다.</li>
+<li>4가 5보다 먼저이므로, 일반 회원이 <strong>없는</strong> 게시글의 삭제를 요청해도 <code>E10</code>이 아니라 <code>E03</code>이다(<a class="ref" href="01-business-policy.html#POL-COM-01" title="삭제와 보관"><code>POL-COM-01</code></a>).</li>
+<li>정확한 순서는 <a href="05-api-design.html">API 설계서</a>의 &quot;3.5 공통 규칙&quot;에 있다.</li>
+</ul>
+</section>
+<section class="part"><h2 id="확인하기">확인하기</h2><div class="code"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy">복사</button></div><pre><code class="hljs">curl -i <span class="hljs-string">&quot;http://localhost:8080/api/posts/3&quot;</span></code></pre></div><p>→ <code>401</code>, <code>E02</code></p>
+<p>누구나 부를 수 있는 목록에 잘못된 토큰을 담는다.</p>
+<div class="code"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy">복사</button></div><pre><code class="hljs">curl -i <span class="hljs-string">&quot;http://localhost:8080/api/posts&quot;</span> -H <span class="hljs-string">&quot;Authorization: Bearer abc&quot;</span></code></pre></div><p>→ <code>401</code>, <code>E04</code></p>
+<p>토큰 없이 빈 댓글을 보낸다.</p>
+<div class="code"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy">복사</button></div><pre><code class="hljs">curl -i -X POST <span class="hljs-string">&quot;http://localhost:8080/api/posts/3/comments&quot;</span> -H <span class="hljs-string">&quot;Content-Type: application/json&quot;</span> -d <span class="hljs-string">&#x27;{&quot;content&quot;:&quot;&quot;}&#x27;</span></code></pre></div><p>→ <code>400</code>, <code>E21</code>. 내용을 채워 다시 보내면 <code>401</code>, <code>E02</code>다.</p>
+<p>추가로 확인한다. (<code>&lt;토큰&gt;</code>은 로그인 응답의 <code>accessToken</code>)</p>
+<ol class="checklist" start="1"><li><input type="checkbox" data-check="07-authorization:1" aria-label="확인함"><div><code>NORMAL</code> 계정의 토큰으로 <code>DELETE /api/posts/99999</code> → <code>403</code>, <code>E03</code></div></li><li><input type="checkbox" data-check="07-authorization:2" aria-label="확인함"><div><code>SUPER</code> 계정의 토큰으로 다른 회원의 게시글 삭제 → <code>403</code>, <code>E03</code></div></li><li><input type="checkbox" data-check="07-authorization:3" aria-label="확인함"><div>리프레시 토큰의 값을 <code>Authorization</code> 헤더에 담아 상세 조회 → <code>401</code>, <code>E04</code></div></li></ol><div class="code"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy">복사</button></div><pre><code class="hljs">curl -i -X DELETE <span class="hljs-string">&quot;http://localhost:8080/api/posts/99999&quot;</span> -H <span class="hljs-string">&quot;Authorization: Bearer &lt;토큰&gt;&quot;</span></code></pre></div></section>
+<section class="part"><h2 id="이-챕터에서-본-것">이 챕터에서 본 것</h2><div class="table-wrap"><table><thead><tr><th>항목</th><th>위치</th></tr></thead><tbody><tr><td>보안 설정, CORS</td><td><code>global/security/config</code></td></tr><tr><td>토큰 필터</td><td><code>global/security/filter</code></td></tr><tr><td>메서드 권한</td><td>각 컨트롤러의 <code>@PreAuthorize</code></td></tr><tr><td>작성자 확인</td><td><code>PostService.destroy</code>, <code>CommentService.destroy</code></td></tr></tbody></table></div><p>다음: <a href="textbook-08-post-comment-like.html">게시글, 댓글, 좋아요</a></p>
+</section></article><nav class="pager"><a class="prev" href="textbook-06-login-token.html"><span>이전</span>6. 로그인과 토큰</a><a class="next" href="textbook-08-post-comment-like.html"><span>다음</span>8. 게시글, 댓글, 좋아요</a></nav>
+</main>
+<nav class="toc" aria-label="이 문서의 목차"><p class="nav-title">이 문서의 목차</p><ul><li class="d2"><a href="#1강-보안-설정">1강. 보안 설정</a></li><li class="d3"><a href="#cors">CORS</a></li><li class="d2"><a href="#2강-토큰-필터">2강. 토큰 필터</a></li><li class="d3"><a href="#2-1-처리">2-1. 처리</a></li><li class="d3"><a href="#2-2-토큰을-검사하지-않는-경로">2-2. 토큰을 검사하지 않는 경로</a></li><li class="d2"><a href="#3강-메서드-권한">3강. 메서드 권한</a></li><li class="d3"><a href="#3-1-선언">3-1. 선언</a></li><li class="d3"><a href="#3-2-401과-403">3-2. 401과 403</a></li><li class="d2"><a href="#4강-작성자-확인">4강. 작성자 확인</a></li><li class="d2"><a href="#5강-확인하는-순서">5강. 확인하는 순서</a></li><li class="d2"><a href="#확인하기">확인하기</a></li><li class="d2"><a href="#이-챕터에서-본-것">이 챕터에서 본 것</a></li></ul></nav>
+</div>
+<script src="assets/mermaid.min.js"></script>
+<script src="assets/search-index.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

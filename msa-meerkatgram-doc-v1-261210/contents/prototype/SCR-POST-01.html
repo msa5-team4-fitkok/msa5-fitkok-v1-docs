@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="ko" data-redirect-expired="SCR-AUTH-01.html?msg=need-login&amp;role=guest" data-redirect-error="SCR-COM-01.html?code=e80" data-role="guest" data-state="normal" data-more="yes" data-width="auto" data-sidebar="open">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>게시글 목록 - meerkatgram 시안</title>
+  <link rel="stylesheet" href="common.css">
+</head>
+<body>
+  <div class="proto-layout">
+    <!-- 시안 조작과 화면 목록: 설계 대상이 아니다 -->
+    <aside class="proto-sidebar">
+      <section class="proto-section">
+        <div class="proto-title"><strong>시안 조작</strong><span>(설계 대상 아님)</span><button type="button" data-set="sidebar=closed">접기</button></div>
+    <label>화면 폭<select data-proto-key="width"><option value="auto">자동(영역 전체)</option><option value="mobile">모바일 폭</option></select></label>
+    <label>로그인 상태<select data-proto-key="role"><option value="guest">로그인 안 함</option><option value="member">일반 회원</option><option value="super">SUPER 회원</option></select></label>
+    <label>화면 상태<select data-proto-key="state"><option value="normal">정상</option><option value="loading">불러오는 중</option><option value="loading-more">더 보기 요청 중</option><option value="empty">내용 없음</option><option value="error">오류: 서버 오류(E80) → 오류 화면으로 바로 이동</option><option value="expired">로그인 만료(E02·E04, 갱신 실패) → 로그인 화면으로 바로 이동</option></select></label>
+    <label>다음 게시글(hasNext)<select data-proto-key="more"><option value="yes">있음</option><option value="no">없음</option></select></label>
+      </section>
+      <nav class="proto-section proto-screens" aria-label="화면 목록">
+        <strong>화면 목록</strong>
+        <ul>
+        <li><a href="SCR-AUTH-01.html">SCR-AUTH-01 로그인</a></li>
+        <li><a href="SCR-USER-01.html">SCR-USER-01 회원가입</a></li>
+        <li><a href="SCR-POST-01.html" aria-current="page">SCR-POST-01 게시글 목록</a></li>
+        <li><a href="SCR-POST-02.html">SCR-POST-02 게시글 상세</a></li>
+        <li><a href="SCR-POST-03.html">SCR-POST-03 게시글 작성</a></li>
+        <li><a href="SCR-COM-01.html">SCR-COM-01 오류</a></li>
+        </ul>
+      </nav>
+    </aside>
+    <button class="proto-open" type="button" data-when-sidebar="closed" data-set="sidebar=open">시안 조작 열기</button>
+
+    <!-- 실제 화면 -->
+    <div class="screen">
+  <header class="header">
+    <a class="logo" href="SCR-POST-01.html">Meerkatgram</a>
+    <div class="header-actions">
+      <a class="btn btn-small btn-outline" href="SCR-AUTH-01.html" data-when-role="guest">로그인</a>
+      <a class="btn btn-small" href="SCR-USER-01.html" data-when-role="guest">회원가입</a>
+      <a class="btn btn-small" href="SCR-POST-01.html" data-role-after="guest" data-when-role="member super">로그아웃</a>
+    </div>
+  </header>
+  <div class="user-bar" data-when-role="member super">
+    <div class="user-info">
+      <span class="avatar avatar-2" aria-hidden="true"></span>
+      <span class="user-nickname" data-when-role="member">미어캣</span>
+      <span class="user-nickname" data-when-role="super">수달</span>
+    </div>
+    <div class="user-bar-actions">
+      <a class="btn btn-icon" href="SCR-POST-01.html" aria-label="게시글 목록"><span class="icon icon-list"></span></a>
+      <a class="btn btn-icon" href="SCR-POST-03.html" aria-label="게시글 작성"><span class="icon icon-plus"></span></a>
+    </div>
+  </div>
+
+  <main class="page">
+    <!-- 접근 권한: 누구나. 로그인하지 않고 이미지를 누르면 안내와 함께 로그인 화면으로 이동한다 -->
+    <p class="loading" data-when-state="loading">불러오는 중...</p>
+
+    <p class="empty" data-when-state="empty">게시글이 없습니다.</p>
+
+    <ul class="post-grid" data-when-state="normal loading-more">
+        <li>
+          <a class="post-thumb" href="SCR-POST-02.html" data-when-role="member super" aria-label="게시글 1"><span class="img-placeholder">이미지 1</span></a>
+          <a class="post-thumb" href="SCR-AUTH-01.html" data-msg-after="need-login" data-when-role="guest" aria-label="게시글 1 (로그인 필요)"><span class="img-placeholder">이미지 1</span></a>
+        </li>
+        <li>
+          <a class="post-thumb" href="SCR-POST-02.html" data-when-role="member super" aria-label="게시글 2"><span class="img-placeholder">이미지 2</span></a>
+          <a class="post-thumb" href="SCR-AUTH-01.html" data-msg-after="need-login" data-when-role="guest" aria-label="게시글 2 (로그인 필요)"><span class="img-placeholder">이미지 2</span></a>
+        </li>
+        <li>
+          <a class="post-thumb" href="SCR-POST-02.html" data-when-role="member super" aria-label="게시글 3"><span class="img-placeholder">이미지 3</span></a>
+          <a class="post-thumb" href="SCR-AUTH-01.html" data-msg-after="need-login" data-when-role="guest" aria-label="게시글 3 (로그인 필요)"><span class="img-placeholder">이미지 3</span></a>
+        </li>
+        <li>
+          <a class="post-thumb" href="SCR-POST-02.html" data-when-role="member super" aria-label="게시글 4"><span class="img-placeholder">이미지 4</span></a>
+          <a class="post-thumb" href="SCR-AUTH-01.html" data-msg-after="need-login" data-when-role="guest" aria-label="게시글 4 (로그인 필요)"><span class="img-placeholder">이미지 4</span></a>
+        </li>
+        <li>
+          <a class="post-thumb" href="SCR-POST-02.html" data-when-role="member super" aria-label="게시글 5"><span class="img-placeholder">이미지 5</span></a>
+          <a class="post-thumb" href="SCR-AUTH-01.html" data-msg-after="need-login" data-when-role="guest" aria-label="게시글 5 (로그인 필요)"><span class="img-placeholder">이미지 5</span></a>
+        </li>
+        <li>
+          <a class="post-thumb" href="SCR-POST-02.html" data-when-role="member super" aria-label="게시글 6"><span class="img-placeholder">이미지 6</span></a>
+          <a class="post-thumb" href="SCR-AUTH-01.html" data-msg-after="need-login" data-when-role="guest" aria-label="게시글 6 (로그인 필요)"><span class="img-placeholder">이미지 6</span></a>
+        </li>
+    </ul>
+
+    <div class="more" data-when-more="yes" data-when-state="normal loading-more">
+      <a class="btn btn-outline" href="#" data-when-state="normal">더 보기</a>
+      <button class="btn btn-outline" type="button" disabled data-when-state="loading-more">불러오는 중...</button>
+    </div>
+  </main>
+    </div>
+  </div>
+
+  <script src="prototype.js"></script>
+</body>
+</html>

@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>요구사항 명세서 · meerkatgram 교육 문서</title>
+<link rel="stylesheet" href="assets/highlight.css">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-base="">
+<header class="top">
+  <button type="button" class="menu" aria-controls="side" aria-expanded="false">목록</button>
+  <a class="brand" href="../index.html">meerkatgram <span>교육 문서</span></a>
+  <div class="search"><input type="search" id="q" placeholder="문서 검색 (예: 갱신, E21, POL-AUTH-05)" autocomplete="off"><div id="results" hidden></div></div>
+</header>
+<div class="layout">
+<nav class="side" id="side"><ul><li><a href="../index.html">시작 페이지</a></li></ul><p class="nav-title">교재</p><ul><li><a href="textbook-00-orientation.html">0. 오리엔테이션</a></li><li><a href="textbook-01-setup.html">1. 환경 준비와 실행</a></li><li><a href="textbook-02-backend-structure.html">2. 백엔드 구조와 공통 처리</a></li><li><a href="textbook-03-database-mybatis.html">3. 데이터베이스와 MyBatis</a></li><li><a href="textbook-04-image-upload.html">4. 이미지 올리기</a></li><li><a href="textbook-05-signup.html">5. 회원가입</a></li><li><a href="textbook-06-login-token.html">6. 로그인과 토큰</a></li><li><a href="textbook-07-authorization.html">7. 인가</a></li><li><a href="textbook-08-post-comment-like.html">8. 게시글, 댓글, 좋아요</a></li><li><a href="textbook-09-frontend-structure.html">9. 클라이언트 구조</a></li><li><a href="textbook-10-frontend-auth.html">10. API 요청과 로그인 상태</a></li><li><a href="textbook-11-frontend-screens.html">11. 화면</a></li></ul><p class="nav-title">플로우차트</p><ul><li><a href="flowcharts.html">플로우차트 모음</a></li></ul><p class="nav-title">설계 문서</p><ul><li><a href="01-business-policy.html">정책서</a></li><li><a href="02-requirements-specification.html" class="current" aria-current="page">요구사항 명세서</a></li><li><a href="03-architecture-design.html">아키텍처 설계서</a></li><li><a href="04-database-erd-design.html">ERD 설계서</a></li><li><a href="05-api-design.html">API 설계서</a></li><li><a href="06-screen-design.html">화면 설계서</a></li></ul><p class="nav-title">화면 시안</p><ul><li><a href="prototype/screens.html" target="_blank" rel="noopener">시안 열기</a></li></ul></nav>
+<main>
+<article class="doc design doc-spec"><p class="kind">설계 문서</p><h1>meerkatgram 요구사항명세서</h1><div class="added summary"><p class="added-tag">덧붙인 요약 · 기준은 아래 본문</p><ul>
+<li>서비스의 <strong>기능과 각 기능의 동작</strong>을 정한 문서다</li>
+<li>기능(<code>FN-…</code>)마다 입력, 출력, 처리 규칙, 예외, 수용 기준이 있다</li>
+<li>수용 기준은 &quot;언제 → 그러면&quot;으로 쓴 확인 방법이다. 내가 만든 코드를 확인할 때 쓴다</li>
+<li>입력 값의 형식과 길이는 아래쪽 &quot;데이터 항목 정의&quot;에 모여 있다</li>
+</ul>
+</div><section class="part"><h2 id="3-개요">3. 개요</h2><h3 id="31-목적">3.1 목적</h3><p>meerkatgram은 사용자가 사진 1장과 짧은 글로 게시글을 올리고, 다른 사용자가 게시글을 보며 댓글과 좋아요를 남기는 서비스다.
+이 문서는 서비스가 제공해야 하는 기능과 각 기능의 동작을 정한다. 여러 기능이 함께 따르는 규칙은 정책서를 따른다.</p>
+<h3 id="32-범위">3.2 범위</h3><ul>
+<li>포함: 회원가입, 로그인, 로그인 상태 갱신, 로그아웃, 게시글 목록 보기, 게시글 상세 보기, 게시글 작성, 게시글 삭제, 댓글 작성, 댓글 삭제, 좋아요</li>
+<li>제외: 소셜 로그인, 이메일 인증, 비밀번호 변경·찾기, 닉네임·프로필 이미지 변경, 회원 탈퇴, 게시글·댓글 수정, 대댓글</li>
+<li>이후 추가할 예정: 게시글 수정</li>
+</ul>
+<h3 id="33-액터와-권한">3.3 액터와 권한</h3><p>접근 권한의 기준은 <a class="ref" href="01-business-policy.html#POL-AUTH-01" title="역할과 접근 권한"><code>POL-AUTH-01</code></a>, 삭제 권한의 기준은 <a class="ref" href="01-business-policy.html#POL-AUTH-02" title="삭제 권한"><code>POL-AUTH-02</code></a>다.
+SUPER 권한을 지정하면(<a class="ref" href="01-business-policy.html#POL-AUTH-03" title="SUPER 권한 부여"><code>POL-AUTH-03</code></a>) 다음 로그인 상태 갱신이나 다시 로그인한 뒤부터 적용된다.</p>
+<div class="table-wrap"><table><thead><tr><th>액터</th><th>설명</th><th>할 수 있는 일</th></tr></thead><tbody><tr><td>비로그인 사용자</td><td>로그인하지 않은 사용자</td><td>게시글 목록 보기, 프로필 이미지 올리기, 회원가입, 로그인</td></tr><tr><td>일반 회원</td><td>로그인한 회원의 기본 역할</td><td>게시글 목록·상세 보기, 게시글 작성, 댓글 작성, 좋아요, 다시 로그인, 로그인 상태 갱신, 로그아웃</td></tr><tr><td>SUPER 회원</td><td>삭제 권한이 있는 회원</td><td>일반 회원이 할 수 있는 일, 본인의 게시글과 댓글 삭제</td></tr></tbody></table></div><h3 id="34-용어">3.4 용어</h3><div class="table-wrap"><table><thead><tr><th>용어</th><th>정의</th></tr></thead><tbody><tr><td>게시글</td><td>이미지 1개와 글로 이루어진 게시물</td></tr><tr><td>목록</td><td>게시글 이미지를 모아 보는 화면</td></tr><tr><td>상세</td><td>게시글 하나의 내용, 작성자, 댓글, 좋아요를 보는 화면</td></tr><tr><td>입력 오류</td><td>필수 입력 값이 없거나 형식·범위에 맞지 않아 요청을 처리하지 않는 결과. 토큰이 없는 경우는 로그인 필요나 로그인 정보 오류다</td></tr><tr><td>로그인 실패</td><td>이메일과 비밀번호로 로그인할 수 없는 결과</td></tr><tr><td>로그인 필요</td><td>로그인해야 쓸 수 있는 기능을 로그인하지 않고 요청한 결과</td></tr><tr><td>로그인 정보 오류</td><td>토큰이 만료, 위조됐거나 용도가 다른 결과. 로그인 상태 갱신에서는 리프레시 토큰이 없거나 더 이상 갱신할 수 없는 경우도 포함한다. 로그인과 로그인 상태 갱신을 뺀 모든 기능은 만료, 위조됐거나 용도가 다른 액세스 토큰이 함께 오면 처리하지 않고 이 결과를 낸다</td></tr><tr><td>이미 로그인</td><td>로그인하지 않은 상태에서만 쓰는 기능을 로그인한 상태로 요청한 결과</td></tr><tr><td>권한 없음</td><td>로그인했지만 그 대상에 요청한 일을 할 수 없는 결과</td></tr><tr><td>존재하지 않음</td><td>대상이 없거나 숨겨진 결과(<a class="ref" href="01-business-policy.html#POL-COM-01" title="삭제와 보관"><code>POL-COM-01</code></a>)</td></tr><tr><td>중복</td><td>이미 사용 중인 값이라 처리하지 않는 결과</td></tr><tr><td>용량 초과</td><td>올린 파일이 허용 크기를 넘어 받지 않는 결과</td></tr><tr><td>파일 처리 실패</td><td>이미지를 저장하거나 확인하는 중 서비스 쪽에서 오류가 난 결과</td></tr></tbody></table></div><ul>
+<li>로그아웃했거나 다른 로그인에 밀려난 곳의 액세스 토큰은 <a class="ref" href="01-business-policy.html#POL-AUTH-05" title="로그인 유지와 로그아웃"><code>POL-AUTH-05</code></a>에 따라 만료 전까지 처리될 수 있다.</li>
+<li>번호나 글 같은 입력 값의 오류와 파일의 허용 크기 초과는 로그인 상태와 권한의 확인보다 먼저 알려 줄 수 있다. 각 기능의 로그인 필요, 이미 로그인, 권한 없음은 입력 값이 올바르고 파일이 허용 크기 이내인 경우를 말한다. 이미지 파일의 형식은 로그인 상태를 확인한 뒤에 확인한다. 삭제 요청의 확인 순서는 각 삭제 기능에 정한다.</li>
+</ul>
+</section>
+<section class="part"><h2 id="4-요구사항-목록">4. 요구사항 목록</h2><div class="added"><p class="added-tag">이해를 돕는 덧붙임</p><h3>기능 지도</h3>
+<figure class="diagram"><pre class="mermaid">flowchart LR
+  M[&quot;meerkatgram&quot;] --&gt; A[&quot;인증&quot;] &amp; U[&quot;회원&quot;] &amp; P[&quot;게시글&quot;] &amp; C[&quot;댓글&quot;] &amp; L[&quot;좋아요&quot;]
+  A --&gt; A1[&quot;로그인&lt;br/&gt;상태 갱신&lt;br/&gt;로그아웃&quot;]
+  U --&gt; U1[&quot;프로필 이미지 올리기&lt;br/&gt;계정 만들기&quot;]
+  P --&gt; P1[&quot;목록, 상세&lt;br/&gt;이미지 올리기, 등록&lt;br/&gt;삭제&quot;]
+  C --&gt; C1[&quot;작성, 삭제&quot;]
+  L --&gt; L1[&quot;누르기·취소&quot;]
+  classDef user fill:#1f2937,stroke:#111827,color:#ffffff
+  classDef req fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+  classDef ok fill:#dcfce7,stroke:#16a34a,color:#14532d
+  classDef err fill:#fee2e2,stroke:#dc2626,color:#7f1d1d</pre></figure></div><h3 id="인증-auth">인증 (AUTH)</h3><div class="table-wrap"><table><thead><tr><th>요구사항ID</th><th>요구사항명</th><th>기능ID</th><th>기능명</th><th>우선순위</th></tr></thead><tbody><tr><td><a class="ref" href="#REQ-AUTH-01" title="로그인">REQ-AUTH-01</a></td><td>로그인</td><td><a class="ref" href="#FN-AUTH-001" title="이메일 로그인">FN-AUTH-001</a></td><td>이메일 로그인</td><td>필수</td></tr><tr><td><a class="ref" href="#REQ-AUTH-02" title="로그인 상태 유지">REQ-AUTH-02</a></td><td>로그인 상태 유지</td><td><a class="ref" href="#FN-AUTH-002" title="로그인 상태 갱신">FN-AUTH-002</a></td><td>로그인 상태 갱신</td><td>필수</td></tr><tr><td><a class="ref" href="#REQ-AUTH-03" title="로그아웃">REQ-AUTH-03</a></td><td>로그아웃</td><td><a class="ref" href="#FN-AUTH-003" title="로그아웃">FN-AUTH-003</a></td><td>로그아웃</td><td>필수</td></tr></tbody></table></div><h3 id="회원-user">회원 (USER)</h3><div class="table-wrap"><table><thead><tr><th>요구사항ID</th><th>요구사항명</th><th>기능ID</th><th>기능명</th><th>우선순위</th></tr></thead><tbody><tr><td><a class="ref" href="#REQ-USER-01" title="회원가입">REQ-USER-01</a></td><td>회원가입</td><td><a class="ref" href="#FN-USER-001" title="프로필 이미지 올리기">FN-USER-001</a></td><td>프로필 이미지 올리기</td><td>필수</td></tr><tr><td><a class="ref" href="#REQ-USER-01" title="회원가입">REQ-USER-01</a></td><td>회원가입</td><td><a class="ref" href="#FN-USER-002" title="계정 만들기">FN-USER-002</a></td><td>계정 만들기</td><td>필수</td></tr></tbody></table></div><h3 id="게시글-post">게시글 (POST)</h3><div class="table-wrap"><table><thead><tr><th>요구사항ID</th><th>요구사항명</th><th>기능ID</th><th>기능명</th><th>우선순위</th></tr></thead><tbody><tr><td><a class="ref" href="#REQ-POST-01" title="게시글 보기">REQ-POST-01</a></td><td>게시글 보기</td><td><a class="ref" href="#FN-POST-001" title="게시글 목록 보기">FN-POST-001</a></td><td>게시글 목록 보기</td><td>필수</td></tr><tr><td><a class="ref" href="#REQ-POST-01" title="게시글 보기">REQ-POST-01</a></td><td>게시글 보기</td><td><a class="ref" href="#FN-POST-002" title="게시글 상세 보기">FN-POST-002</a></td><td>게시글 상세 보기</td><td>필수</td></tr><tr><td><a class="ref" href="#REQ-POST-02" title="게시글 작성">REQ-POST-02</a></td><td>게시글 작성</td><td><a class="ref" href="#FN-POST-003" title="게시글 이미지 올리기">FN-POST-003</a></td><td>게시글 이미지 올리기</td><td>필수</td></tr><tr><td><a class="ref" href="#REQ-POST-02" title="게시글 작성">REQ-POST-02</a></td><td>게시글 작성</td><td><a class="ref" href="#FN-POST-004" title="게시글 등록">FN-POST-004</a></td><td>게시글 등록</td><td>필수</td></tr><tr><td><a class="ref" href="#REQ-POST-03" title="게시글 삭제">REQ-POST-03</a></td><td>게시글 삭제</td><td><a class="ref" href="#FN-POST-005" title="게시글 삭제">FN-POST-005</a></td><td>게시글 삭제</td><td>필수</td></tr></tbody></table></div><h3 id="댓글-comment">댓글 (COMMENT)</h3><div class="table-wrap"><table><thead><tr><th>요구사항ID</th><th>요구사항명</th><th>기능ID</th><th>기능명</th><th>우선순위</th></tr></thead><tbody><tr><td><a class="ref" href="#REQ-COMMENT-01" title="댓글">REQ-COMMENT-01</a></td><td>댓글</td><td><a class="ref" href="#FN-COMMENT-001" title="댓글 작성">FN-COMMENT-001</a></td><td>댓글 작성</td><td>필수</td></tr><tr><td><a class="ref" href="#REQ-COMMENT-01" title="댓글">REQ-COMMENT-01</a></td><td>댓글</td><td><a class="ref" href="#FN-COMMENT-002" title="댓글 삭제">FN-COMMENT-002</a></td><td>댓글 삭제</td><td>필수</td></tr></tbody></table></div><h3 id="좋아요-like">좋아요 (LIKE)</h3><div class="table-wrap"><table><thead><tr><th>요구사항ID</th><th>요구사항명</th><th>기능ID</th><th>기능명</th><th>우선순위</th></tr></thead><tbody><tr><td><a class="ref" href="#REQ-LIKE-01" title="게시글 좋아요">REQ-LIKE-01</a></td><td>게시글 좋아요</td><td><a class="ref" href="#FN-LIKE-001" title="좋아요 누르기·취소">FN-LIKE-001</a></td><td>좋아요 누르기·취소</td><td>필수</td></tr></tbody></table></div></section>
+<section class="part"><h2 id="5-기능-상세">5. 기능 상세</h2><h3 id="인증-auth-2">인증 (AUTH)</h3><h4 id="REQ-AUTH-01">REQ-AUTH-01 로그인</h4><p>가입한 사용자가 자신의 계정으로 서비스를 사용할 수 있어야 한다.</p>
+<article class="card" id="FN-AUTH-001"><header class="card-head"><span class="badge">FN-AUTH-001</span><h5>이메일 로그인</h5><div class="card-meta"><span class="chip status">필수</span></div></header><div class="field"><div class="field-label">우선순위</div><div class="field-body"><p>필수</p>
+</div></div><div class="field"><div class="field-label">설명</div><div class="field-body"><p>이메일과 비밀번호로 로그인한다.</p>
+</div></div><div class="field"><div class="field-label">액터·권한</div><div class="field-body"><p>가입한 사용자(이미 로그인한 상태 포함)</p>
+</div></div><div class="field"><div class="field-label">사전조건</div><div class="field-body"><p>가입한 계정이 있다.</p>
+</div></div><div class="field"><div class="field-label">입력(필수)</div><div class="field-body"><p>이메일, 비밀번호 (형식은 6. 데이터 항목 정의 참조)</p>
+</div></div><div class="field"><div class="field-label">입력(선택)</div><div class="field-body"><p>없음</p>
+</div></div><div class="field"><div class="field-label">출력</div><div class="field-body"><p>액세스 토큰, 리프레시 토큰, 회원 정보(이메일, 닉네임, 역할, 프로필 이미지, 가입 일시)</p>
+</div></div><div class="field"><div class="field-label">처리 규칙</div><div class="field-body"><ol>
+<li>입력 형식을 먼저 확인한다. 형식에 맞지 않으면 계정과 비교하지 않는다(<a class="ref" href="01-business-policy.html#POL-AUTH-04" title="로그인 방식"><code>POL-AUTH-04</code></a>).</li>
+<li>이메일과 비밀번호가 계정과 일치하면 로그인 상태를 시작하고 토큰을 발급한다(<a class="ref" href="01-business-policy.html#POL-AUTH-05" title="로그인 유지와 로그아웃"><code>POL-AUTH-05</code></a>).</li>
+<li>같은 계정의 이전 로그인은 <a class="ref" href="01-business-policy.html#POL-AUTH-06" title="동시 로그인"><code>POL-AUTH-06</code></a>에 따라 처리한다.</li>
+<li>로그인한 상태에서 로그인을 요청해도 거부하지 않고 새로 로그인한다.</li>
+<li>화면은 로그인에 성공하면 목록으로 이동한다. 로그인한 상태에서 로그인 화면을 열면 목록으로 이동시킨다.</li>
+</ol>
+</div></div><div class="field"><div class="field-label">예외</div><div class="field-body"><div class="table-wrap"><table><thead><tr><th>조건</th><th>결과</th></tr></thead><tbody><tr><td>이메일이나 비밀번호가 비어 있음</td><td>입력 오류</td></tr><tr><td>이메일이나 비밀번호의 형식이 맞지 않음</td><td>입력 오류</td></tr><tr><td>가입하지 않은 이메일이거나 비밀번호가 틀림</td><td>로그인 실패. 두 경우를 구분해 알리지 않는다</td></tr></tbody></table></div></div></div><div class="field"><div class="field-label">수용 기준</div><div class="field-body"><ul>
+<li>언제: 가입한 이메일과 맞는 비밀번호로 로그인한다 → 그러면: 로그인 상태가 되고 액세스 토큰, 리프레시 토큰과 회원 정보(이메일, 닉네임, 역할, 프로필 이미지, 가입 일시)를 받는다.</li>
+<li>언제: 가입한 이메일에서 대소문자만 바꾸고 맞는 비밀번호로 로그인한다 → 그러면: 로그인된다.</li>
+<li>언제: 가입한 이메일에 틀린 비밀번호를 넣는다 → 그러면: 로그인 실패가 되고 로그인 상태가 되지 않는다.</li>
+<li>언제: 가입하지 않은 이메일을 넣는다 → 그러면: 틀린 비밀번호를 넣었을 때와 같은 결과를 받는다.</li>
+<li>언제: 이메일이나 비밀번호를 비우거나 형식에 맞지 않게 넣는다 → 그러면: 입력 오류가 된다.</li>
+<li>언제: 로그인한 상태에서 맞는 이메일과 비밀번호로 다시 로그인을 요청한다 → 그러면: 새 토큰을 받고 로그인된다.</li>
+</ul>
+</div></div><div class="field"><div class="field-label">관련 정책</div><div class="field-body"><p><a class="ref" href="01-business-policy.html#POL-AUTH-04" title="로그인 방식"><code>POL-AUTH-04</code></a>, <a class="ref" href="01-business-policy.html#POL-AUTH-05" title="로그인 유지와 로그아웃"><code>POL-AUTH-05</code></a>, <a class="ref" href="01-business-policy.html#POL-AUTH-06" title="동시 로그인"><code>POL-AUTH-06</code></a>, <a class="ref" href="01-business-policy.html#POL-USER-01" title="이메일 규칙"><code>POL-USER-01</code></a>, <a class="ref" href="01-business-policy.html#POL-USER-02" title="비밀번호 규칙"><code>POL-USER-02</code></a></p>
+</div></div></article><h4 id="REQ-AUTH-02">REQ-AUTH-02 로그인 상태 유지</h4><p>액세스 토큰이 만료돼도 다시 로그인하지 않고 서비스를 계속 쓸 수 있어야 한다.</p>
+<article class="card" id="FN-AUTH-002"><header class="card-head"><span class="badge">FN-AUTH-002</span><h5>로그인 상태 갱신</h5><div class="card-meta"><span class="chip status">필수</span></div></header><div class="field"><div class="field-label">우선순위</div><div class="field-body"><p>필수</p>
+</div></div><div class="field"><div class="field-label">설명</div><div class="field-body"><p>리프레시 토큰으로 새 토큰을 받는다.</p>
+</div></div><div class="field"><div class="field-label">액터·권한</div><div class="field-body"><p>리프레시 토큰을 가진 사용자</p>
+</div></div><div class="field"><div class="field-label">사전조건</div><div class="field-body"><p>로그인한 적이 있다.</p>
+</div></div><div class="field"><div class="field-label">입력(필수)</div><div class="field-body"><p>리프레시 토큰</p>
+</div></div><div class="field"><div class="field-label">입력(선택)</div><div class="field-body"><p>없음</p>
+</div></div><div class="field"><div class="field-label">출력</div><div class="field-body"><p>새 액세스 토큰, 새 리프레시 토큰, 회원 정보(이메일, 닉네임, 역할, 프로필 이미지, 가입 일시)</p>
+</div></div><div class="field"><div class="field-label">처리 규칙</div><div class="field-body"><ol>
+<li>유효한 리프레시 토큰이면 두 토큰을 새로 발급한다(<a class="ref" href="01-business-policy.html#POL-AUTH-05" title="로그인 유지와 로그아웃"><code>POL-AUTH-05</code></a>).</li>
+<li>갱신할 수 있는 로그인은 <a class="ref" href="01-business-policy.html#POL-AUTH-06" title="동시 로그인"><code>POL-AUTH-06</code></a>을 따른다.</li>
+<li>화면이 갱신을 요청하는 시점은 <a class="ref" href="01-business-policy.html#POL-AUTH-05" title="로그인 유지와 로그아웃"><code>POL-AUTH-05</code></a>를 따른다.</li>
+<li>화면은 갱신에 실패하면 로그인하지 않은 상태가 된다.</li>
+</ol>
+</div></div><div class="field"><div class="field-label">예외</div><div class="field-body"><div class="table-wrap"><table><thead><tr><th>조건</th><th>결과</th></tr></thead><tbody><tr><td>리프레시 토큰이 없음</td><td>로그인 정보 오류</td></tr><tr><td>리프레시 토큰이 만료됐거나 위조됨</td><td>로그인 정보 오류</td></tr><tr><td>액세스 토큰을 리프레시 토큰 대신 보냄</td><td>로그인 정보 오류</td></tr><tr><td>이미 갱신에 사용한 이전 리프레시 토큰을 보냄</td><td>로그인 정보 오류</td></tr><tr><td>로그아웃했거나 다른 로그인에 밀려 갱신할 수 없는 토큰을 보냄</td><td>로그인 정보 오류</td></tr></tbody></table></div></div></div><div class="field"><div class="field-label">수용 기준</div><div class="field-body"><ul>
+<li>언제: 유효한 리프레시 토큰으로 갱신한다 → 그러면: 새 액세스 토큰과 새 리프레시 토큰을 받는다.</li>
+<li>언제: 갱신에 성공한 뒤 이전 리프레시 토큰으로 다시 갱신한다 → 그러면: 로그인 정보 오류가 된다.</li>
+<li>언제: 리프레시 토큰이 없거나 만료, 위조된 상태에서 갱신한다 → 그러면: 로그인 정보 오류가 된다.</li>
+<li>언제: 액세스 토큰으로 갱신하거나, 리프레시 토큰으로 로그인이 필요한 기능을 요청한다 → 그러면: 로그인 정보 오류가 된다.</li>
+<li>언제: 같은 계정으로 다른 곳에서 로그인한 뒤, 먼저 로그인한 곳에서 갱신한다 → 그러면: 로그인 정보 오류가 된다.</li>
+<li>언제: 갱신할 수 있는 로그인 상태에서 화면을 새로 연다 → 그러면: 다시 로그인하지 않아도 로그인 상태가 이어진다.</li>
+</ul>
+</div></div><div class="field"><div class="field-label">관련 정책</div><div class="field-body"><p><a class="ref" href="01-business-policy.html#POL-AUTH-05" title="로그인 유지와 로그아웃"><code>POL-AUTH-05</code></a>, <a class="ref" href="01-business-policy.html#POL-AUTH-06" title="동시 로그인"><code>POL-AUTH-06</code></a></p>
+</div></div></article><h4 id="REQ-AUTH-03">REQ-AUTH-03 로그아웃</h4><p>사용을 마친 사용자가 로그인 상태를 끝낼 수 있어야 한다.</p>
+<article class="card" id="FN-AUTH-003"><header class="card-head"><span class="badge">FN-AUTH-003</span><h5>로그아웃</h5><div class="card-meta"><span class="chip status">필수</span></div></header><div class="field"><div class="field-label">우선순위</div><div class="field-body"><p>필수</p>
+</div></div><div class="field"><div class="field-label">설명</div><div class="field-body"><p>현재 로그인을 끝낸다.</p>
+</div></div><div class="field"><div class="field-label">액터·권한</div><div class="field-body"><p>로그인한 회원</p>
+</div></div><div class="field"><div class="field-label">사전조건</div><div class="field-body"><p>로그인 상태다.</p>
+</div></div><div class="field"><div class="field-label">입력(필수)</div><div class="field-body"><p>없음</p>
+</div></div><div class="field"><div class="field-label">입력(선택)</div><div class="field-body"><p>없음</p>
+</div></div><div class="field"><div class="field-label">출력</div><div class="field-body"><p>로그아웃 결과</p>
+</div></div><div class="field"><div class="field-label">처리 규칙</div><div class="field-body"><ol>
+<li>로그아웃한 로그인은 갱신할 수 없게 한다(<a class="ref" href="01-business-policy.html#POL-AUTH-05" title="로그인 유지와 로그아웃"><code>POL-AUTH-05</code></a>).</li>
+<li>같은 계정의 다른 로그인에 미치는 영향은 <a class="ref" href="01-business-policy.html#POL-AUTH-06" title="동시 로그인"><code>POL-AUTH-06</code></a>을 따른다.</li>
+<li>화면은 요청이 실패해도 로그인하지 않은 상태가 되고 목록으로 이동한다. 서비스가 로그아웃을 처리하지 못했으면, 화면을 새로 열 때 갱신에 성공해 로그인 상태가 이어질 수 있다.</li>
+</ol>
+</div></div><div class="field"><div class="field-label">예외</div><div class="field-body"><div class="table-wrap"><table><thead><tr><th>조건</th><th>결과</th></tr></thead><tbody><tr><td>로그인하지 않음</td><td>로그인 필요</td></tr></tbody></table></div></div></div><div class="field"><div class="field-label">수용 기준</div><div class="field-body"><ul>
+<li>언제: 로그인한 사용자가 로그아웃한다 → 그러면: 화면이 로그인하지 않은 상태가 된다.</li>
+<li>언제: 로그아웃한 뒤 그 로그인의 리프레시 토큰으로 갱신한다 → 그러면: 로그인 정보 오류가 된다.</li>
+<li>언제: 로그인하지 않고 로그아웃을 요청한다 → 그러면: 로그인 필요가 된다.</li>
+<li>언제: 같은 계정으로 A, B 순서로 로그인한 뒤 A에서 로그아웃한다 → 그러면: B는 계속 갱신할 수 있다.</li>
+</ul>
+</div></div><div class="field"><div class="field-label">관련 정책</div><div class="field-body"><p><a class="ref" href="01-business-policy.html#POL-AUTH-05" title="로그인 유지와 로그아웃"><code>POL-AUTH-05</code></a>, <a class="ref" href="01-business-policy.html#POL-AUTH-06" title="동시 로그인"><code>POL-AUTH-06</code></a></p>
+</div></div></article><h3 id="회원-user-2">회원 (USER)</h3><h4 id="REQ-USER-01">REQ-USER-01 회원가입</h4><p>서비스를 쓰려는 사용자가 계정을 만들고, 프로필 이미지와 닉네임으로 자신을 나타낼 수 있어야 한다.</p>
+<article class="card" id="FN-USER-001"><header class="card-head"><span class="badge">FN-USER-001</span><h5>프로필 이미지 올리기</h5><div class="card-meta"><span class="chip status">필수</span></div></header><div class="field"><div class="field-label">우선순위</div><div class="field-body"><p>필수</p>
+</div></div><div class="field"><div class="field-label">설명</div><div class="field-body"><p>가입에 사용할 프로필 이미지를 올린다.</p>
+</div></div><div class="field"><div class="field-label">액터·권한</div><div class="field-body"><p>비로그인 사용자</p>
+</div></div><div class="field"><div class="field-label">사전조건</div><div class="field-body"><p>로그인하지 않은 상태다.</p>
+</div></div><div class="field"><div class="field-label">입력(필수)</div><div class="field-body"><p>프로필 이미지 파일</p>
+</div></div><div class="field"><div class="field-label">입력(선택)</div><div class="field-body"><p>없음</p>
+</div></div><div class="field"><div class="field-label">출력</div><div class="field-body"><p>프로필 이미지 주소</p>
+</div></div><div class="field"><div class="field-label">처리 규칙</div><div class="field-body"><ol>
+<li>한 번에 받는 파일 수와 이미지 확인 방법은 <a class="ref" href="01-business-policy.html#POL-COM-02" title="이미지 파일"><code>POL-COM-02</code></a>를 따른다. 확인한 이미지를 저장한다.</li>
+<li>올린 이미지는 가입을 마치지 않아도 남는다.</li>
+<li>화면은 파일을 고르면 미리 보여 주고, 가입을 요청할 때 파일을 올린다.</li>
+</ol>
+</div></div><div class="field"><div class="field-label">예외</div><div class="field-body"><div class="table-wrap"><table><thead><tr><th>조건</th><th>결과</th></tr></thead><tbody><tr><td>로그인한 상태</td><td>이미 로그인</td></tr><tr><td>파일이 없거나 빈 파일</td><td>입력 오류</td></tr><tr><td><a class="ref" href="01-business-policy.html#POL-COM-02" title="이미지 파일"><code>POL-COM-02</code></a>가 허용한 개수보다 많은 파일을 보냄</td><td>입력 오류</td></tr><tr><td>확장자나 파일 내용 중 하나라도 허용한 이미지 형식이 아님(<a class="ref" href="01-business-policy.html#POL-COM-02" title="이미지 파일"><code>POL-COM-02</code></a>)</td><td>입력 오류</td></tr><tr><td>허용 크기를 넘음</td><td>용량 초과</td></tr><tr><td>저장 중 오류가 남</td><td>파일 처리 실패</td></tr></tbody></table></div></div></div><div class="field"><div class="field-label">수용 기준</div><div class="field-body"><ul>
+<li>언제: 로그인하지 않고 <a class="ref" href="01-business-policy.html#POL-COM-02" title="이미지 파일"><code>POL-COM-02</code></a>에 맞는 이미지를 올린다 → 그러면: 프로필 이미지 주소를 받는다.</li>
+<li>언제: 이미지가 아닌 파일의 이름을 이미지 확장자로 바꿔 올린다 → 그러면: 입력 오류가 된다.</li>
+<li>언제: 허용하지 않는 확장자의 파일을 올리거나 파일 없이 요청한다 → 그러면: 입력 오류가 된다.</li>
+<li>언제: 허용 크기를 넘는 파일을 올린다 → 그러면: 용량 초과가 된다.</li>
+<li>언제: 로그인한 상태에서 올린다 → 그러면: 이미 로그인이 된다.</li>
+<li>언제: 이미지 저장 서버를 사용할 수 없는 상태에서 이미지를 올린다 → 그러면: 파일 처리 실패가 된다.</li>
+<li>언제: <a class="ref" href="01-business-policy.html#POL-COM-02" title="이미지 파일"><code>POL-COM-02</code></a>가 허용한 개수보다 많은 파일을 한 번의 요청에 보낸다 → 그러면: 입력 오류가 되고 이미지 주소를 받지 않는다.</li>
+<li>언제: 빈 파일을 올린다 → 그러면: 입력 오류가 된다.</li>
+</ul>
+</div></div><div class="field"><div class="field-label">관련 정책</div><div class="field-body"><p><a class="ref" href="01-business-policy.html#POL-COM-02" title="이미지 파일"><code>POL-COM-02</code></a>, <a class="ref" href="01-business-policy.html#POL-AUTH-01" title="역할과 접근 권한"><code>POL-AUTH-01</code></a></p>
+</div></div></article><article class="card" id="FN-USER-002"><header class="card-head"><span class="badge">FN-USER-002</span><h5>계정 만들기</h5><div class="card-meta"><span class="chip status">필수</span></div></header><div class="field"><div class="field-label">우선순위</div><div class="field-body"><p>필수</p>
+</div></div><div class="field"><div class="field-label">설명</div><div class="field-body"><p>이메일, 비밀번호, 닉네임, 프로필 이미지로 계정을 만든다.</p>
+</div></div><div class="field"><div class="field-label">액터·권한</div><div class="field-body"><p>비로그인 사용자</p>
+</div></div><div class="field"><div class="field-label">사전조건</div><div class="field-body"><p>로그인하지 않은 상태이고, 프로필 이미지를 올렸다.</p>
+</div></div><div class="field"><div class="field-label">입력(필수)</div><div class="field-body"><p>이메일, 비밀번호, 비밀번호 확인, 닉네임, 프로필 이미지 주소</p>
+</div></div><div class="field"><div class="field-label">입력(선택)</div><div class="field-body"><p>없음</p>
+</div></div><div class="field"><div class="field-label">출력</div><div class="field-body"><p>가입 결과</p>
+</div></div><div class="field"><div class="field-label">처리 규칙</div><div class="field-body"><ol>
+<li>입력이 데이터 항목 정의에 맞는지 확인한다.</li>
+<li>이메일과 닉네임이 이미 사용 중인지 확인한다. 둘 다 사용 중이면 이메일 중복으로 알린다.</li>
+<li>프로필 이미지 주소가 <a class="ref" href="01-business-policy.html#POL-COM-02" title="이미지 파일"><code>POL-COM-02</code></a>에 맞고 이미지가 실제로 있는지 확인한다.</li>
+<li>만든 계정은 일반 회원이다(<a class="ref" href="01-business-policy.html#POL-AUTH-03" title="SUPER 권한 부여"><code>POL-AUTH-03</code></a>).</li>
+<li>가입해도 로그인되지 않는다. 화면은 로그인 화면으로 이동한다.</li>
+<li>로그인한 상태에서 회원가입 화면을 열면 목록으로 이동시킨다.</li>
+<li>같은 이메일이나 닉네임으로 가입 요청이 동시에 와도 1건만 가입된다. 나머지 요청은 겹친 값에 따라 이메일 중복이나 닉네임 중복이 된다.</li>
+</ol>
+</div></div><div class="field"><div class="field-label">예외</div><div class="field-body"><div class="table-wrap"><table><thead><tr><th>조건</th><th>결과</th></tr></thead><tbody><tr><td>로그인한 상태</td><td>이미 로그인</td></tr><tr><td>필수 입력이 비어 있음</td><td>입력 오류</td></tr><tr><td>이메일, 비밀번호, 닉네임이 규칙에 맞지 않음</td><td>입력 오류</td></tr><tr><td>비밀번호와 비밀번호 확인이 다름</td><td>입력 오류</td></tr><tr><td>이미 사용 중인 이메일</td><td>중복(이메일)</td></tr><tr><td>이미 사용 중인 닉네임</td><td>중복(닉네임)</td></tr><tr><td>프로필 이미지 주소가 허용되지 않거나 이미지가 없음</td><td>입력 오류</td></tr><tr><td>이미지 확인 중 오류가 남</td><td>파일 처리 실패</td></tr></tbody></table></div></div></div><div class="field"><div class="field-label">수용 기준</div><div class="field-body"><ul>
+<li>언제: 규칙에 맞는 새 이메일, 비밀번호, 닉네임과 올린 프로필 이미지로 가입한다 → 그러면: 일반 회원 계정이 만들어지고 그 이메일과 비밀번호로 로그인할 수 있다.</li>
+<li>언제: 이미 가입한 이메일에서 대소문자만 바꿔 가입한다 → 그러면: 이메일 중복이 된다.</li>
+<li>언제: 이미 사용 중인 닉네임으로 가입한다 → 그러면: 닉네임 중복이 된다.</li>
+<li>언제: 사용 중인 닉네임에서 대소문자만 바꿔 가입한다 → 그러면: 가입된다.</li>
+<li>언제: 이메일과 닉네임이 모두 사용 중이다 → 그러면: 이메일 중복이 된다.</li>
+<li>언제: 필수 입력을 비우거나, 규칙에 맞지 않게 넣거나, 비밀번호 확인을 다르게 넣는다 → 그러면: 입력 오류가 되고 계정이 만들어지지 않는다.</li>
+<li>언제: 외부 주소나 게시글 이미지 주소를 프로필 이미지로 보낸다 → 그러면: 입력 오류가 된다.</li>
+<li>언제: 로그인한 상태에서 가입을 요청한다 → 그러면: 이미 로그인이 되고 계정이 만들어지지 않는다.</li>
+<li>언제: 이미지 저장 서버를 사용할 수 없는 상태에서 가입을 요청한다 → 그러면: 파일 처리 실패가 되고 계정이 만들어지지 않는다.</li>
+<li>언제: 같은 새 이메일과 서로 다른 닉네임으로 가입을 동시에 여러 번 요청한다 → 그러면: 1건만 가입되고 나머지는 이메일 중복이 된다.</li>
+<li>언제: 서로 다른 새 이메일과 같은 새 닉네임으로 가입을 동시에 여러 번 요청한다 → 그러면: 1건만 가입되고 나머지는 닉네임 중복이 된다.</li>
+<li>언제: 프로필 이미지 주소 없이 가입한다 → 그러면: 입력 오류가 되고 계정이 만들어지지 않는다.</li>
+<li>언제: 프로필 이미지 주소의 형식은 맞지만 그 주소에 이미지가 없는 상태로 가입한다 → 그러면: 입력 오류가 되고 계정이 만들어지지 않는다.</li>
+</ul>
+</div></div><div class="field"><div class="field-label">관련 정책</div><div class="field-body"><p><a class="ref" href="01-business-policy.html#POL-USER-01" title="이메일 규칙"><code>POL-USER-01</code></a>, <a class="ref" href="01-business-policy.html#POL-USER-02" title="비밀번호 규칙"><code>POL-USER-02</code></a>, <a class="ref" href="01-business-policy.html#POL-USER-03" title="닉네임 규칙"><code>POL-USER-03</code></a>, <a class="ref" href="01-business-policy.html#POL-COM-02" title="이미지 파일"><code>POL-COM-02</code></a>, <a class="ref" href="01-business-policy.html#POL-AUTH-01" title="역할과 접근 권한"><code>POL-AUTH-01</code></a>, <a class="ref" href="01-business-policy.html#POL-AUTH-03" title="SUPER 권한 부여"><code>POL-AUTH-03</code></a></p>
+</div></div></article><h3 id="게시글-post-2">게시글 (POST)</h3><h4 id="REQ-POST-01">REQ-POST-01 게시글 보기</h4><p>사용자가 올라온 게시글을 훑어보고, 회원은 게시글의 자세한 내용을 볼 수 있어야 한다.</p>
+<article class="card" id="FN-POST-001"><header class="card-head"><span class="badge">FN-POST-001</span><h5>게시글 목록 보기</h5><div class="card-meta"><span class="chip status">필수</span></div></header><div class="field"><div class="field-label">우선순위</div><div class="field-body"><p>필수</p>
+</div></div><div class="field"><div class="field-label">설명</div><div class="field-body"><p>게시글 이미지를 최신순으로 본다.</p>
+</div></div><div class="field"><div class="field-label">액터·권한</div><div class="field-body"><p>비로그인 사용자, 회원</p>
+</div></div><div class="field"><div class="field-label">사전조건</div><div class="field-body"><p>없음</p>
+</div></div><div class="field"><div class="field-label">입력(필수)</div><div class="field-body"><p>없음</p>
+</div></div><div class="field"><div class="field-label">입력(선택)</div><div class="field-body"><p>페이지</p>
+</div></div><div class="field"><div class="field-label">출력</div><div class="field-body"><p>게시글 목록(게시글 번호, 이미지), 조회한 페이지, 다음 페이지 여부</p>
+</div></div><div class="field"><div class="field-label">처리 규칙</div><div class="field-body"><ol>
+<li>최근에 작성한 게시글부터 보여 준다. 작성 일시가 같으면 게시글 번호가 큰 것부터 보여 준다.</li>
+<li>한 번에 6개를 보여 준다.</li>
+<li>목록에 보이는 범위는 <a class="ref" href="01-business-policy.html#POL-AUTH-01" title="역할과 접근 권한"><code>POL-AUTH-01</code></a>, 삭제한 게시글의 처리는 <a class="ref" href="01-business-policy.html#POL-COM-01" title="삭제와 보관"><code>POL-COM-01</code></a>을 따른다.</li>
+<li>화면은 다음 페이지가 있으면 더 보기를 보여 주고, 누르면 다음 게시글을 이어 붙인다. 불러오는 중에 다시 눌러도 같은 페이지를 두 번 불러오지 않는다.</li>
+<li>화면은 이미지를 누르면 그 게시글의 상세로 이동한다. 로그인하지 않았으면 로그인 화면으로 이동한다.</li>
+<li>페이지는 요청한 때의 목록을 기준으로 나눈다. 페이지를 넘기는 사이에 게시글이 추가되면 이미 본 게시글이 다음 페이지에 다시 나올 수 있고, 이미 본 페이지의 게시글이 삭제되면 일부 게시글이 건너뛰어질 수 있다. 이 동작은 허용한다.</li>
+</ol>
+</div></div><div class="field"><div class="field-label">예외</div><div class="field-body"><div class="table-wrap"><table><thead><tr><th>조건</th><th>결과</th></tr></thead><tbody><tr><td>페이지가 정수가 아니거나 음수</td><td>입력 오류</td></tr><tr><td>마지막 이후의 페이지</td><td>빈 목록, 다음 페이지 없음</td></tr></tbody></table></div></div></div><div class="field"><div class="field-label">수용 기준</div><div class="field-body"><ul>
+<li>언제: 게시글이 7개 있고 페이지 없이 목록을 요청한다 → 그러면: 최신 게시글 6개와 &quot;다음 페이지 있음&quot;을 받는다.</li>
+<li>언제: 위 상태에서 다음 페이지를 요청한다 → 그러면: 남은 1개와 &quot;다음 페이지 없음&quot;을 받는다.</li>
+<li>언제: 로그인하지 않고 목록을 본다 → 그러면: 게시글마다 번호와 이미지만 받고, 내용과 작성자 정보는 받지 않는다.</li>
+<li>언제: 음수나 정수가 아닌 페이지를 요청한다 → 그러면: 입력 오류가 된다.</li>
+<li>언제: 마지막 이후의 페이지를 요청한다 → 그러면: 빈 목록을 받는다.</li>
+<li>언제: 삭제한 게시글이 있다 → 그러면: 목록에 보이지 않는다.</li>
+<li>언제: 만료되거나 위조된 액세스 토큰을 함께 보내 목록을 요청한다 → 그러면: 로그인 정보 오류가 된다.</li>
+</ul>
+</div></div><div class="field"><div class="field-label">관련 정책</div><div class="field-body"><p><a class="ref" href="01-business-policy.html#POL-AUTH-01" title="역할과 접근 권한"><code>POL-AUTH-01</code></a>, <a class="ref" href="01-business-policy.html#POL-COM-01" title="삭제와 보관"><code>POL-COM-01</code></a></p>
+</div></div></article><article class="card" id="FN-POST-002"><header class="card-head"><span class="badge">FN-POST-002</span><h5>게시글 상세 보기</h5><div class="card-meta"><span class="chip status">필수</span></div></header><div class="field"><div class="field-label">우선순위</div><div class="field-body"><p>필수</p>
+</div></div><div class="field"><div class="field-label">설명</div><div class="field-body"><p>게시글 하나의 내용, 작성자, 좋아요, 댓글을 본다.</p>
+</div></div><div class="field"><div class="field-label">액터·권한</div><div class="field-body"><p>로그인한 회원</p>
+</div></div><div class="field"><div class="field-label">사전조건</div><div class="field-body"><p>로그인 상태다.</p>
+</div></div><div class="field"><div class="field-label">입력(필수)</div><div class="field-body"><p>게시글 번호</p>
+</div></div><div class="field"><div class="field-label">입력(선택)</div><div class="field-body"><p>없음</p>
+</div></div><div class="field"><div class="field-label">출력</div><div class="field-body"><p>이미지, 내용, 작성자(닉네임, 프로필 이미지), 작성 일시, 좋아요 수, 좋아요 여부, 댓글 목록(댓글 번호, 작성자 닉네임과 프로필 이미지, 내용, 작성 일시)</p>
+</div></div><div class="field"><div class="field-label">처리 규칙</div><div class="field-body"><ol>
+<li>댓글은 먼저 작성한 것부터 모두 보여 준다. 작성 일시가 같으면 댓글 번호가 작은 것부터 보여 준다. 댓글 번호는 댓글 삭제 요청에 쓰며 화면에는 보여 주지 않는다.</li>
+<li>삭제한 게시글과 댓글은 <a class="ref" href="01-business-policy.html#POL-COM-01" title="삭제와 보관"><code>POL-COM-01</code></a>에 따라 처리한다.</li>
+<li>화면은 로그인하지 않고 상세를 열면 로그인 화면으로 이동한다.</li>
+</ol>
+</div></div><div class="field"><div class="field-label">예외</div><div class="field-body"><div class="table-wrap"><table><thead><tr><th>조건</th><th>결과</th></tr></thead><tbody><tr><td>로그인하지 않음</td><td>로그인 필요</td></tr><tr><td>게시글 번호가 1 이상의 정수가 아님</td><td>입력 오류</td></tr><tr><td>게시글이 없거나 삭제됨</td><td>존재하지 않음</td></tr></tbody></table></div></div></div><div class="field"><div class="field-label">수용 기준</div><div class="field-body"><ul>
+<li>언제: 로그인한 회원이 있는 게시글의 상세를 연다 → 그러면: 이미지, 내용, 작성자 닉네임과 프로필 이미지, 작성 일시, 좋아요 수, 좋아요 여부를 받는다.</li>
+<li>언제: 댓글이 여러 개인 게시글의 상세를 연다 → 그러면: 모든 댓글이 작성한 순서대로, 작성자 닉네임과 프로필 이미지와 함께 나온다.</li>
+<li>언제: 로그인하지 않고 상세를 요청한다 → 그러면: 로그인 필요가 된다.</li>
+<li>언제: 게시글 번호에 0이나 문자를 넣는다 → 그러면: 입력 오류가 된다.</li>
+<li>언제: 없거나 삭제한 게시글의 상세를 요청한다 → 그러면: 존재하지 않음이 된다.</li>
+</ul>
+</div></div><div class="field"><div class="field-label">관련 정책</div><div class="field-body"><p><a class="ref" href="01-business-policy.html#POL-AUTH-01" title="역할과 접근 권한"><code>POL-AUTH-01</code></a>, <a class="ref" href="01-business-policy.html#POL-COM-01" title="삭제와 보관"><code>POL-COM-01</code></a></p>
+</div></div></article><h4 id="REQ-POST-02">REQ-POST-02 게시글 작성</h4><p>회원이 사진과 글을 올려 다른 사용자와 나눌 수 있어야 한다.</p>
+<article class="card" id="FN-POST-003"><header class="card-head"><span class="badge">FN-POST-003</span><h5>게시글 이미지 올리기</h5><div class="card-meta"><span class="chip status">필수</span></div></header><div class="field"><div class="field-label">우선순위</div><div class="field-body"><p>필수</p>
+</div></div><div class="field"><div class="field-label">설명</div><div class="field-body"><p>게시글에 사용할 이미지를 올린다.</p>
+</div></div><div class="field"><div class="field-label">액터·권한</div><div class="field-body"><p>로그인한 회원</p>
+</div></div><div class="field"><div class="field-label">사전조건</div><div class="field-body"><p>로그인 상태다.</p>
+</div></div><div class="field"><div class="field-label">입력(필수)</div><div class="field-body"><p>게시글 이미지 파일</p>
+</div></div><div class="field"><div class="field-label">입력(선택)</div><div class="field-body"><p>없음</p>
+</div></div><div class="field"><div class="field-label">출력</div><div class="field-body"><p>게시글 이미지 주소</p>
+</div></div><div class="field"><div class="field-label">처리 규칙</div><div class="field-body"><ol>
+<li>한 번에 받는 파일 수와 이미지 확인 방법은 <a class="ref" href="01-business-policy.html#POL-COM-02" title="이미지 파일"><code>POL-COM-02</code></a>를 따른다. 확인한 이미지를 저장한다.</li>
+<li>화면은 파일을 고르면 미리 보여 주고, 게시글 등록을 요청할 때 파일을 올린다.</li>
+</ol>
+</div></div><div class="field"><div class="field-label">예외</div><div class="field-body"><div class="table-wrap"><table><thead><tr><th>조건</th><th>결과</th></tr></thead><tbody><tr><td>로그인하지 않음</td><td>로그인 필요</td></tr><tr><td>파일이 없거나 빈 파일</td><td>입력 오류</td></tr><tr><td><a class="ref" href="01-business-policy.html#POL-COM-02" title="이미지 파일"><code>POL-COM-02</code></a>가 허용한 개수보다 많은 파일을 보냄</td><td>입력 오류</td></tr><tr><td>확장자나 파일 내용 중 하나라도 허용한 이미지 형식이 아님(<a class="ref" href="01-business-policy.html#POL-COM-02" title="이미지 파일"><code>POL-COM-02</code></a>)</td><td>입력 오류</td></tr><tr><td>허용 크기를 넘음</td><td>용량 초과</td></tr><tr><td>저장 중 오류가 남</td><td>파일 처리 실패</td></tr></tbody></table></div></div></div><div class="field"><div class="field-label">수용 기준</div><div class="field-body"><ul>
+<li>언제: 로그인한 회원이 <a class="ref" href="01-business-policy.html#POL-COM-02" title="이미지 파일"><code>POL-COM-02</code></a>에 맞는 이미지를 올린다 → 그러면: 게시글 이미지 주소를 받는다.</li>
+<li>언제: 이미지가 아닌 파일이나 허용하지 않는 형식의 파일을 올린다 → 그러면: 입력 오류가 된다.</li>
+<li>언제: 허용 크기를 넘는 파일을 올린다 → 그러면: 용량 초과가 된다.</li>
+<li>언제: 로그인하지 않고 올린다 → 그러면: 로그인 필요가 된다.</li>
+<li>언제: 파일 없이 올리기를 요청한다 → 그러면: 입력 오류가 된다.</li>
+<li>언제: 이미지 저장 서버를 사용할 수 없는 상태에서 이미지를 올린다 → 그러면: 파일 처리 실패가 된다.</li>
+<li>언제: <a class="ref" href="01-business-policy.html#POL-COM-02" title="이미지 파일"><code>POL-COM-02</code></a>가 허용한 개수보다 많은 파일을 한 번의 요청에 보낸다 → 그러면: 입력 오류가 되고 이미지 주소를 받지 않는다.</li>
+<li>언제: 빈 파일을 올린다 → 그러면: 입력 오류가 된다.</li>
+</ul>
+</div></div><div class="field"><div class="field-label">관련 정책</div><div class="field-body"><p><a class="ref" href="01-business-policy.html#POL-COM-02" title="이미지 파일"><code>POL-COM-02</code></a>, <a class="ref" href="01-business-policy.html#POL-AUTH-01" title="역할과 접근 권한"><code>POL-AUTH-01</code></a></p>
+</div></div></article><article class="card" id="FN-POST-004"><header class="card-head"><span class="badge">FN-POST-004</span><h5>게시글 등록</h5><div class="card-meta"><span class="chip status">필수</span></div></header><div class="field"><div class="field-label">우선순위</div><div class="field-body"><p>필수</p>
+</div></div><div class="field"><div class="field-label">설명</div><div class="field-body"><p>올린 이미지와 글로 게시글을 만든다.</p>
+</div></div><div class="field"><div class="field-label">액터·권한</div><div class="field-body"><p>로그인한 회원</p>
+</div></div><div class="field"><div class="field-label">사전조건</div><div class="field-body"><p>로그인 상태이고, 게시글 이미지를 올렸다.</p>
+</div></div><div class="field"><div class="field-label">입력(필수)</div><div class="field-body"><p>게시글 내용, 게시글 이미지 주소</p>
+</div></div><div class="field"><div class="field-label">입력(선택)</div><div class="field-body"><p>없음</p>
+</div></div><div class="field"><div class="field-label">출력</div><div class="field-body"><p>만든 게시글(게시글 번호, 내용, 이미지, 작성 일시)</p>
+</div></div><div class="field"><div class="field-label">처리 규칙</div><div class="field-body"><ol>
+<li>게시글 이미지 주소가 <a class="ref" href="01-business-policy.html#POL-COM-02" title="이미지 파일"><code>POL-COM-02</code></a>에 맞고 이미지가 실제로 있는지 확인한다.</li>
+<li>작성자는 로그인한 회원이다. 내용의 줄바꿈은 저장하고 돌려줄 때 유지한다.</li>
+<li>화면은 등록에 성공하면 만든 게시글의 상세로 이동한다. 로그인하지 않고 작성 화면을 열면 로그인 화면으로 이동한다.</li>
+</ol>
+</div></div><div class="field"><div class="field-label">예외</div><div class="field-body"><div class="table-wrap"><table><thead><tr><th>조건</th><th>결과</th></tr></thead><tbody><tr><td>로그인하지 않음</td><td>로그인 필요</td></tr><tr><td>내용이 비어 있거나 공백과 줄바꿈만 있음</td><td>입력 오류</td></tr><tr><td>내용이 허용 글자 수를 넘음</td><td>입력 오류</td></tr><tr><td>이미지 주소가 없거나, 허용되지 않거나, 이미지가 없음</td><td>입력 오류</td></tr><tr><td>다른 회원이 올린 이미지의 주소</td><td>입력 오류</td></tr><tr><td>이미지 확인 중 오류가 남</td><td>파일 처리 실패</td></tr></tbody></table></div></div></div><div class="field"><div class="field-label">수용 기준</div><div class="field-body"><ul>
+<li>언제: 로그인한 회원이 본인이 올린 이미지와 규칙에 맞는 내용으로 등록한다 → 그러면: 게시글이 만들어지고 목록의 맨 앞에 나온다.</li>
+<li>언제: 내용을 비우거나 공백만 넣거나 허용 글자 수를 넘겨 등록한다 → 그러면: 입력 오류가 되고 게시글이 만들어지지 않는다.</li>
+<li>언제: 외부 주소나 프로필 이미지 주소를 게시글 이미지로 보낸다 → 그러면: 입력 오류가 된다.</li>
+<li>언제: 다른 회원이 올린 이미지의 주소로 등록한다 → 그러면: 입력 오류가 되고 게시글이 만들어지지 않는다.</li>
+<li>언제: 로그인하지 않고 등록을 요청한다 → 그러면: 로그인 필요가 된다.</li>
+<li>언제: 이미지 저장 서버를 사용할 수 없는 상태에서 게시글 등록을 요청한다 → 그러면: 파일 처리 실패가 되고 게시글이 만들어지지 않는다.</li>
+<li>언제: 이미지 주소 없이 등록한다 → 그러면: 입력 오류가 되고 게시글이 만들어지지 않는다.</li>
+<li>언제: 게시글 이미지 주소의 형식은 맞지만 그 주소에 이미지가 없는 상태로 등록한다 → 그러면: 입력 오류가 되고 게시글이 만들어지지 않는다.</li>
+</ul>
+</div></div><div class="field"><div class="field-label">관련 정책</div><div class="field-body"><p><a class="ref" href="01-business-policy.html#POL-COM-02" title="이미지 파일"><code>POL-COM-02</code></a>, <a class="ref" href="01-business-policy.html#POL-AUTH-01" title="역할과 접근 권한"><code>POL-AUTH-01</code></a></p>
+</div></div></article><h4 id="REQ-POST-03">REQ-POST-03 게시글 삭제</h4><p>권한이 있는 회원이 자신의 게시글을 서비스에서 내릴 수 있어야 한다.</p>
+<article class="card" id="FN-POST-005"><header class="card-head"><span class="badge">FN-POST-005</span><h5>게시글 삭제</h5><div class="card-meta"><span class="chip status">필수</span></div></header><div class="field"><div class="field-label">우선순위</div><div class="field-body"><p>필수</p>
+</div></div><div class="field"><div class="field-label">설명</div><div class="field-body"><p>게시글을 삭제한다.</p>
+</div></div><div class="field"><div class="field-label">액터·권한</div><div class="field-body"><p><a class="ref" href="01-business-policy.html#POL-AUTH-02" title="삭제 권한"><code>POL-AUTH-02</code></a>에 따라 삭제 권한이 있는 회원</p>
+</div></div><div class="field"><div class="field-label">사전조건</div><div class="field-body"><p>로그인 상태다.</p>
+</div></div><div class="field"><div class="field-label">입력(필수)</div><div class="field-body"><p>게시글 번호</p>
+</div></div><div class="field"><div class="field-label">입력(선택)</div><div class="field-body"><p>없음</p>
+</div></div><div class="field"><div class="field-label">출력</div><div class="field-body"><p>삭제 결과</p>
+</div></div><div class="field"><div class="field-label">처리 규칙</div><div class="field-body"><ol>
+<li>게시글 번호의 형식, 로그인 상태, 역할, 게시글이 있는지, 작성자인지를 이 순서로 확인한다. 번호의 형식이 틀리면 로그인 여부나 역할과 관계없이 입력 오류다.</li>
+<li>게시글을 삭제하면 <a class="ref" href="01-business-policy.html#POL-COM-01" title="삭제와 보관"><code>POL-COM-01</code></a>에 따라 처리한다.</li>
+<li>화면은 삭제 권한이 있는 게시글에만 삭제 버튼을 보여 주고, 삭제에 성공하면 목록으로 이동한다.</li>
+</ol>
+</div></div><div class="field"><div class="field-label">예외</div><div class="field-body"><div class="table-wrap"><table><thead><tr><th>조건</th><th>결과</th></tr></thead><tbody><tr><td>로그인하지 않음</td><td>로그인 필요</td></tr><tr><td>게시글 번호가 1 이상의 정수가 아님</td><td>입력 오류</td></tr><tr><td>삭제할 수 있는 역할이 아님</td><td>권한 없음. 게시글이 있는지와 관계없다</td></tr><tr><td>게시글이 없거나 이미 삭제됨</td><td>존재하지 않음</td></tr><tr><td>다른 회원이 작성한 게시글</td><td>권한 없음</td></tr></tbody></table></div></div></div><div class="field"><div class="field-label">수용 기준</div><div class="field-body"><ul>
+<li>언제: SUPER 회원이 본인의 게시글을 삭제한다 → 그러면: 그 게시글이 목록에서 사라지고 상세, 댓글 작성, 좋아요 요청이 존재하지 않음이 된다.</li>
+<li>언제: SUPER 회원이 댓글이 있는 본인 게시글을 삭제한 뒤 그 댓글의 삭제를 요청한다 → 그러면: 존재하지 않음이 된다.</li>
+<li>언제: 일반 회원이 본인의 게시글을 삭제한다 → 그러면: 권한 없음이 되고 게시글이 남는다.</li>
+<li>언제: SUPER 회원이 다른 회원의 게시글을 삭제한다 → 그러면: 권한 없음이 되고 게시글이 남는다.</li>
+<li>언제: SUPER 회원이 없거나 이미 삭제한 게시글을 삭제한다 → 그러면: 존재하지 않음이 된다.</li>
+<li>언제: 로그인하지 않고 삭제를 요청한다 → 그러면: 로그인 필요가 된다.</li>
+<li>언제: 로그인 여부나 역할과 관계없이 게시글 번호에 0이나 문자를 넣어 삭제를 요청한다 → 그러면: 입력 오류가 된다.</li>
+<li>언제: 일반 회원이 없는 게시글의 번호로 삭제를 요청한다 → 그러면: 권한 없음이 된다.</li>
+</ul>
+</div></div><div class="field"><div class="field-label">관련 정책</div><div class="field-body"><p><a class="ref" href="01-business-policy.html#POL-AUTH-01" title="역할과 접근 권한"><code>POL-AUTH-01</code></a>, <a class="ref" href="01-business-policy.html#POL-AUTH-02" title="삭제 권한"><code>POL-AUTH-02</code></a>, <a class="ref" href="01-business-policy.html#POL-COM-01" title="삭제와 보관"><code>POL-COM-01</code></a></p>
+</div></div></article><h3 id="댓글-comment-2">댓글 (COMMENT)</h3><h4 id="REQ-COMMENT-01">REQ-COMMENT-01 댓글</h4><p>회원이 게시글에 의견을 남기고, 권한이 있는 회원이 댓글을 삭제할 수 있어야 한다.</p>
+<article class="card" id="FN-COMMENT-001"><header class="card-head"><span class="badge">FN-COMMENT-001</span><h5>댓글 작성</h5><div class="card-meta"><span class="chip status">필수</span></div></header><div class="field"><div class="field-label">우선순위</div><div class="field-body"><p>필수</p>
+</div></div><div class="field"><div class="field-label">설명</div><div class="field-body"><p>게시글에 댓글을 쓴다.</p>
+</div></div><div class="field"><div class="field-label">액터·권한</div><div class="field-body"><p>로그인한 회원</p>
+</div></div><div class="field"><div class="field-label">사전조건</div><div class="field-body"><p>로그인 상태다.</p>
+</div></div><div class="field"><div class="field-label">입력(필수)</div><div class="field-body"><p>게시글 번호, 댓글 내용</p>
+</div></div><div class="field"><div class="field-label">입력(선택)</div><div class="field-body"><p>없음</p>
+</div></div><div class="field"><div class="field-label">출력</div><div class="field-body"><p>작성한 댓글(댓글 번호, 작성자 닉네임과 프로필 이미지, 내용, 작성 일시)</p>
+</div></div><div class="field"><div class="field-label">처리 규칙</div><div class="field-body"><ol>
+<li>본인의 게시글을 포함한 모든 게시글에 쓸 수 있다(<a class="ref" href="01-business-policy.html#POL-AUTH-01" title="역할과 접근 권한"><code>POL-AUTH-01</code></a>).</li>
+<li>댓글에 댓글을 달 수 없고, 쓴 댓글은 수정할 수 없다.</li>
+<li>내용의 줄바꿈은 저장하고 돌려줄 때 유지한다.</li>
+</ol>
+</div></div><div class="field"><div class="field-label">예외</div><div class="field-body"><div class="table-wrap"><table><thead><tr><th>조건</th><th>결과</th></tr></thead><tbody><tr><td>로그인하지 않음</td><td>로그인 필요</td></tr><tr><td>게시글 번호가 1 이상의 정수가 아님</td><td>입력 오류</td></tr><tr><td>내용이 비어 있거나 공백과 줄바꿈만 있음</td><td>입력 오류</td></tr><tr><td>내용이 허용 글자 수를 넘음</td><td>입력 오류</td></tr><tr><td>게시글이 없거나 삭제됨</td><td>존재하지 않음</td></tr></tbody></table></div></div></div><div class="field"><div class="field-label">수용 기준</div><div class="field-body"><ul>
+<li>언제: 로그인한 회원이 있는 게시글에 규칙에 맞는 댓글을 쓴다 → 그러면: 작성한 댓글을 돌려받고, 상세의 댓글 목록 맨 뒤에 나온다.</li>
+<li>언제: 줄바꿈이 있는 댓글을 쓴다 → 그러면: 줄바꿈이 유지된다.</li>
+<li>언제: 내용을 비우거나 공백만 넣거나 허용 글자 수를 넘겨 쓴다 → 그러면: 입력 오류가 된다.</li>
+<li>언제: 없거나 삭제한 게시글에 댓글을 쓴다 → 그러면: 존재하지 않음이 된다.</li>
+<li>언제: 로그인하지 않고 댓글을 쓴다 → 그러면: 로그인 필요가 된다.</li>
+<li>언제: 게시글 번호에 0이나 문자를 넣어 댓글을 쓴다 → 그러면: 입력 오류가 된다.</li>
+</ul>
+</div></div><div class="field"><div class="field-label">관련 정책</div><div class="field-body"><p><a class="ref" href="01-business-policy.html#POL-AUTH-01" title="역할과 접근 권한"><code>POL-AUTH-01</code></a>, <a class="ref" href="01-business-policy.html#POL-COM-01" title="삭제와 보관"><code>POL-COM-01</code></a></p>
+</div></div></article><article class="card" id="FN-COMMENT-002"><header class="card-head"><span class="badge">FN-COMMENT-002</span><h5>댓글 삭제</h5><div class="card-meta"><span class="chip status">필수</span></div></header><div class="field"><div class="field-label">우선순위</div><div class="field-body"><p>필수</p>
+</div></div><div class="field"><div class="field-label">설명</div><div class="field-body"><p>댓글을 삭제한다.</p>
+</div></div><div class="field"><div class="field-label">액터·권한</div><div class="field-body"><p><a class="ref" href="01-business-policy.html#POL-AUTH-02" title="삭제 권한"><code>POL-AUTH-02</code></a>에 따라 삭제 권한이 있는 회원</p>
+</div></div><div class="field"><div class="field-label">사전조건</div><div class="field-body"><p>로그인 상태다.</p>
+</div></div><div class="field"><div class="field-label">입력(필수)</div><div class="field-body"><p>댓글 번호</p>
+</div></div><div class="field"><div class="field-label">입력(선택)</div><div class="field-body"><p>없음</p>
+</div></div><div class="field"><div class="field-label">출력</div><div class="field-body"><p>삭제 결과</p>
+</div></div><div class="field"><div class="field-label">처리 규칙</div><div class="field-body"><ol>
+<li>댓글 번호의 형식, 로그인 상태, 역할, 댓글이 있는지, 작성자인지를 이 순서로 확인한다. 번호의 형식이 틀리면 로그인 여부나 역할과 관계없이 입력 오류다.</li>
+<li>삭제한 댓글은 <a class="ref" href="01-business-policy.html#POL-COM-01" title="삭제와 보관"><code>POL-COM-01</code></a>에 따라 처리한다.</li>
+</ol>
+</div></div><div class="field"><div class="field-label">예외</div><div class="field-body"><div class="table-wrap"><table><thead><tr><th>조건</th><th>결과</th></tr></thead><tbody><tr><td>로그인하지 않음</td><td>로그인 필요</td></tr><tr><td>댓글 번호가 1 이상의 정수가 아님</td><td>입력 오류</td></tr><tr><td>삭제할 수 있는 역할이 아님</td><td>권한 없음. 댓글이 있는지와 관계없다</td></tr><tr><td>댓글이 없거나 이미 삭제됨</td><td>존재하지 않음</td></tr><tr><td>다른 회원이 작성한 댓글</td><td>권한 없음</td></tr></tbody></table></div></div></div><div class="field"><div class="field-label">수용 기준</div><div class="field-body"><ul>
+<li>언제: SUPER 회원이 본인의 댓글을 삭제한다 → 그러면: 상세의 댓글 목록에서 사라진다.</li>
+<li>언제: 일반 회원이 본인의 댓글을 삭제한다 → 그러면: 권한 없음이 되고 댓글이 남는다.</li>
+<li>언제: SUPER 회원이 다른 회원의 댓글을 삭제한다(본인 게시글에 달린 댓글 포함) → 그러면: 권한 없음이 되고 댓글이 남는다.</li>
+<li>언제: SUPER 회원이 이미 삭제한 댓글을 삭제한다 → 그러면: 존재하지 않음이 된다.</li>
+<li>언제: 로그인하지 않고 삭제를 요청한다 → 그러면: 로그인 필요가 된다.</li>
+<li>언제: 로그인 여부나 역할과 관계없이 댓글 번호에 0이나 문자를 넣어 삭제를 요청한다 → 그러면: 입력 오류가 된다.</li>
+<li>언제: 일반 회원이 없는 댓글의 번호로 삭제를 요청한다 → 그러면: 권한 없음이 된다.</li>
+</ul>
+</div></div><div class="field"><div class="field-label">관련 정책</div><div class="field-body"><p><a class="ref" href="01-business-policy.html#POL-AUTH-01" title="역할과 접근 권한"><code>POL-AUTH-01</code></a>, <a class="ref" href="01-business-policy.html#POL-AUTH-02" title="삭제 권한"><code>POL-AUTH-02</code></a>, <a class="ref" href="01-business-policy.html#POL-COM-01" title="삭제와 보관"><code>POL-COM-01</code></a></p>
+</div></div></article><h3 id="좋아요-like-2">좋아요 (LIKE)</h3><h4 id="REQ-LIKE-01">REQ-LIKE-01 게시글 좋아요</h4><p>회원이 마음에 드는 게시글에 간단히 반응을 남길 수 있어야 한다.</p>
+<article class="card" id="FN-LIKE-001"><header class="card-head"><span class="badge">FN-LIKE-001</span><h5>좋아요 누르기·취소</h5><div class="card-meta"><span class="chip status">필수</span></div></header><div class="field"><div class="field-label">우선순위</div><div class="field-body"><p>필수</p>
+</div></div><div class="field"><div class="field-label">설명</div><div class="field-body"><p>게시글에 좋아요를 누르고, 다시 누르면 취소한다.</p>
+</div></div><div class="field"><div class="field-label">액터·권한</div><div class="field-body"><p>로그인한 회원</p>
+</div></div><div class="field"><div class="field-label">사전조건</div><div class="field-body"><p>로그인 상태다.</p>
+</div></div><div class="field"><div class="field-label">입력(필수)</div><div class="field-body"><p>게시글 번호</p>
+</div></div><div class="field"><div class="field-label">입력(선택)</div><div class="field-body"><p>없음</p>
+</div></div><div class="field"><div class="field-label">출력</div><div class="field-body"><p>좋아요 여부, 좋아요 수</p>
+</div></div><div class="field"><div class="field-label">처리 규칙</div><div class="field-body"><ol>
+<li>본인의 게시글을 포함한 모든 게시글에 누를 수 있다(<a class="ref" href="01-business-policy.html#POL-AUTH-01" title="역할과 접근 권한"><code>POL-AUTH-01</code></a>).</li>
+<li>누르지 않은 상태에서 요청하면 좋아요가 되고, 누른 상태에서 요청하면 취소된다.</li>
+<li>한 회원은 한 게시글에 좋아요를 최대 1개 가진다. 동시에 온 요청도 모두 처리하며, 요청마다 좋아요 상태가 바뀐다.</li>
+<li>좋아요 수와 좋아요 여부는 상세와 이 기능의 결과에서만 알려 준다. 목록에는 보이지 않는다.</li>
+</ol>
+</div></div><div class="field"><div class="field-label">예외</div><div class="field-body"><div class="table-wrap"><table><thead><tr><th>조건</th><th>결과</th></tr></thead><tbody><tr><td>로그인하지 않음</td><td>로그인 필요</td></tr><tr><td>게시글 번호가 1 이상의 정수가 아님</td><td>입력 오류</td></tr><tr><td>게시글이 없거나 삭제됨</td><td>존재하지 않음</td></tr></tbody></table></div></div></div><div class="field"><div class="field-label">수용 기준</div><div class="field-body"><ul>
+<li>언제: 누르지 않은 게시글에 좋아요를 요청한다 → 그러면: 좋아요 여부가 &quot;눌림&quot;이 되고 좋아요 수가 1 늘어난다.</li>
+<li>언제: 이미 누른 게시글에 다시 요청한다 → 그러면: 취소되고 좋아요 수가 1 줄어든다.</li>
+<li>언제: 누르지 않은 게시글에 누르기, 취소, 누르기를 차례로 요청한다 → 그러면: 좋아요 여부는 눌림이고, 좋아요 수는 처음보다 1 많다.</li>
+<li>언제: 두 회원이 같은 게시글에 누른다 → 그러면: 좋아요 수가 2가 되고, 좋아요 여부는 회원마다 따로 알려 준다.</li>
+<li>언제: 작성자가 본인 게시글에 누른다 → 그러면: 좋아요가 된다.</li>
+<li>언제: 없거나 삭제한 게시글에 요청한다 → 그러면: 존재하지 않음이 된다.</li>
+<li>언제: 로그인하지 않고 요청한다 → 그러면: 로그인 필요가 된다.</li>
+<li>언제: 게시글 번호에 0이나 문자를 넣어 요청한다 → 그러면: 입력 오류가 된다.</li>
+<li>언제: 누르지 않은 게시글에 같은 회원이 요청을 동시에 홀수 번 보낸다 → 그러면: 모든 요청이 처리되고, 좋아요 여부는 눌림이며 좋아요 수는 처음보다 1 많다.</li>
+</ul>
+</div></div><div class="field"><div class="field-label">관련 정책</div><div class="field-body"><p><a class="ref" href="01-business-policy.html#POL-AUTH-01" title="역할과 접근 권한"><code>POL-AUTH-01</code></a>, <a class="ref" href="01-business-policy.html#POL-COM-01" title="삭제와 보관"><code>POL-COM-01</code></a></p>
+</div></div></article></section>
+<section class="part"><h2 id="6-데이터-항목-정의">6. 데이터 항목 정의</h2><p>글자 수를 제한하는 항목(게시글 내용, 댓글 내용)은 다음 기준으로 센다.</p>
+<ul>
+<li>문자 코드가 <code>U+FFFF</code> 이하인 문자는 1자, 그보다 큰 문자는 2자다. 여러 문자를 합친 글자는 구성하는 문자를 모두 센다.</li>
+<li>예: 한글, 영문, 숫자, 줄바꿈은 1자다. 😀는 2자, ❤️는 2자(문자 2개), 세 사람을 합친 👨‍👩‍👧은 8자다.</li>
+<li>화면을 거치지 않고 줄바꿈을 두 문자(CR, LF)로 보내면 2자다.</li>
+</ul>
+<div class="table-wrap"><table><thead><tr><th>항목명</th><th>형식·제약</th><th>설명</th></tr></thead><tbody><tr><td>이메일</td><td><a class="ref" href="01-business-policy.html#POL-USER-01" title="이메일 규칙"><code>POL-USER-01</code></a></td><td>로그인 ID</td></tr><tr><td>비밀번호</td><td><a class="ref" href="01-business-policy.html#POL-USER-02" title="비밀번호 규칙"><code>POL-USER-02</code></a></td><td>로그인에 쓰는 비밀번호</td></tr><tr><td>비밀번호 확인</td><td>문자열. 비밀번호와 같아야 함</td><td>가입 때 비밀번호를 다시 입력한 값</td></tr><tr><td>닉네임</td><td><a class="ref" href="01-business-policy.html#POL-USER-03" title="닉네임 규칙"><code>POL-USER-03</code></a></td><td>작성자로 보이는 이름</td></tr><tr><td>역할</td><td><a class="ref" href="01-business-policy.html#POL-AUTH-01" title="역할과 접근 권한"><code>POL-AUTH-01</code></a></td><td>회원의 권한 구분</td></tr><tr><td>가입 일시</td><td>날짜와 시간. 서비스가 기록</td><td>계정을 만든 때</td></tr><tr><td>액세스 토큰</td><td><a class="ref" href="01-business-policy.html#POL-AUTH-05" title="로그인 유지와 로그아웃"><code>POL-AUTH-05</code></a></td><td>로그인한 사용자임을 확인하는 값</td></tr><tr><td>리프레시 토큰</td><td><a class="ref" href="01-business-policy.html#POL-AUTH-05" title="로그인 유지와 로그아웃"><code>POL-AUTH-05</code></a></td><td>로그인 상태를 갱신하는 값</td></tr><tr><td>프로필 이미지 파일</td><td><a class="ref" href="01-business-policy.html#POL-COM-02" title="이미지 파일"><code>POL-COM-02</code></a></td><td>가입에 쓰는 이미지 파일</td></tr><tr><td>프로필 이미지 주소</td><td>문자열, 255자 이하. 사용할 수 있는 주소는 <a class="ref" href="01-business-policy.html#POL-COM-02" title="이미지 파일"><code>POL-COM-02</code></a></td><td>올린 프로필 이미지의 주소</td></tr><tr><td>게시글 이미지 파일</td><td><a class="ref" href="01-business-policy.html#POL-COM-02" title="이미지 파일"><code>POL-COM-02</code></a></td><td>게시글에 쓰는 이미지 파일</td></tr><tr><td>게시글 이미지 주소</td><td>문자열, 200자 이하. 사용할 수 있는 주소는 <a class="ref" href="01-business-policy.html#POL-COM-02" title="이미지 파일"><code>POL-COM-02</code></a></td><td>올린 게시글 이미지의 주소</td></tr><tr><td>게시글 내용</td><td>문자열, 1~200자. 공백과 줄바꿈만으로는 불가</td><td>게시글의 글</td></tr><tr><td>댓글 내용</td><td>문자열, 1~100자. 공백과 줄바꿈만으로는 불가</td><td>댓글의 글</td></tr><tr><td>게시글 번호</td><td>1 이상의 정수</td><td>게시글을 가리키는 번호</td></tr><tr><td>댓글 번호</td><td>1 이상의 정수</td><td>댓글을 가리키는 번호. 화면에는 보여 주지 않는다</td></tr><tr><td>작성 일시</td><td>날짜와 시간. 서비스가 기록</td><td>게시글이나 댓글을 작성한 때</td></tr><tr><td>페이지</td><td>0 이상의 정수. 생략하면 0(첫 페이지)</td><td>목록에서 가져올 위치</td></tr><tr><td>다음 페이지 여부</td><td>있음 또는 없음</td><td>이어서 볼 게시글이 있는지</td></tr><tr><td>좋아요 여부</td><td>눌림 또는 누르지 않음</td><td>요청한 회원의 좋아요 상태</td></tr><tr><td>좋아요 수</td><td>0 이상의 정수</td><td>게시글에 눌린 좋아요의 수</td></tr></tbody></table></div></section>
+<section class="part"><h2 id="7-비기능-요구사항">7. 비기능 요구사항</h2><div class="table-wrap"><table><thead><tr><th>ID</th><th>분류</th><th>요구사항</th><th>측정 기준</th><th>우선순위</th></tr></thead><tbody><tr id="NFR-01"><td>NFR-01</td><td>보안</td><td>오류 결과에 서비스 내부 정보를 담지 않는다</td><td>서비스가 오류로 처리한 응답에 내부 오류 내용, 저장 구조, 실행 위치 같은 내부 정보가 없다.</td><td>필수</td></tr><tr id="NFR-02"><td>NFR-02</td><td>보안</td><td>비밀번호와 키 같은 비밀값을 소스 코드와 저장소에 넣지 않고 실행 환경에서 넣는다</td><td>저장소의 파일에 실제 비밀값이 없고, 환경 값 파일은 저장소에서 제외한다</td><td>필수</td></tr><tr id="NFR-03"><td>NFR-03</td><td>보안</td><td>허용한 출처의 화면만 브라우저에서 서비스를 호출할 수 있다</td><td>설정에 없는 출처에서 브라우저로 요청하면 허용하지 않는다</td><td>필수</td></tr><tr id="NFR-04"><td>NFR-04</td><td>운영</td><td>운영 환경에서는 API 문서를 공개하지 않는다</td><td>운영 설정으로 실행하면 API 문서 주소에서 문서를 볼 수 없고, 개발 설정에서는 볼 수 있다</td><td>필수</td></tr></tbody></table></div></section><div class="meta" id="doc-meta"><section class="part"><h2 id="1-문서-정보">1. 문서 정보</h2><div class="table-wrap"><table><thead><tr><th>항목</th><th>내용</th></tr></thead><tbody><tr><td>시스템명</td><td>meerkatgram</td></tr><tr><td>문서 범위</td><td>시스템 전체</td></tr><tr><td>버전</td><td>1.0</td></tr><tr><td>상태</td><td>확정</td></tr><tr><td>작성자</td><td>강사</td></tr><tr><td>관련 문서</td><td>정책서 v1.0</td></tr></tbody></table></div></section><section class="part"><h2 id="2-수정-이력">2. 수정 이력</h2><div class="table-wrap"><table><thead><tr><th>버전</th><th>일자</th><th>수정자</th><th>내용</th><th>관련 ID</th></tr></thead><tbody><tr><td>1.0</td><td>2026-11-29</td><td>강사</td><td>최초 확정: 인증, 회원, 게시글, 댓글, 좋아요 기능과 데이터 항목, 비기능 요구사항</td><td><a class="ref" href="#REQ-AUTH-01" title="로그인">REQ-AUTH-01</a>~03, <a class="ref" href="#REQ-USER-01" title="회원가입">REQ-USER-01</a>, <a class="ref" href="#REQ-POST-01" title="게시글 보기">REQ-POST-01</a>~03, <a class="ref" href="#REQ-COMMENT-01" title="댓글">REQ-COMMENT-01</a>, <a class="ref" href="#REQ-LIKE-01" title="게시글 좋아요">REQ-LIKE-01</a>, <a class="ref" href="#NFR-01" title="보안">NFR-01</a>~04</td></tr></tbody></table></div></section></div></article><nav class="pager"><a class="prev" href="01-business-policy.html"><span>이전</span>정책서</a><a class="next" href="03-architecture-design.html"><span>다음</span>아키텍처 설계서</a></nav>
+</main>
+<nav class="toc" aria-label="이 문서의 목차"><p class="nav-title">이 문서의 목차</p><ul><li class="d2"><a href="#3-개요">3. 개요</a></li><li class="d3"><a href="#31-목적">3.1 목적</a></li><li class="d3"><a href="#32-범위">3.2 범위</a></li><li class="d3"><a href="#33-액터와-권한">3.3 액터와 권한</a></li><li class="d3"><a href="#34-용어">3.4 용어</a></li><li class="d2"><a href="#4-요구사항-목록">4. 요구사항 목록</a></li><li class="d3"><a href="#인증-auth">인증 (AUTH)</a></li><li class="d3"><a href="#회원-user">회원 (USER)</a></li><li class="d3"><a href="#게시글-post">게시글 (POST)</a></li><li class="d3"><a href="#댓글-comment">댓글 (COMMENT)</a></li><li class="d3"><a href="#좋아요-like">좋아요 (LIKE)</a></li><li class="d2"><a href="#5-기능-상세">5. 기능 상세</a></li><li class="d3"><a href="#인증-auth-2">인증 (AUTH)</a></li><li class="d3"><a href="#FN-AUTH-001">FN-AUTH-001 이메일 로그인</a></li><li class="d3"><a href="#FN-AUTH-002">FN-AUTH-002 로그인 상태 갱신</a></li><li class="d3"><a href="#FN-AUTH-003">FN-AUTH-003 로그아웃</a></li><li class="d3"><a href="#회원-user-2">회원 (USER)</a></li><li class="d3"><a href="#FN-USER-001">FN-USER-001 프로필 이미지 올리기</a></li><li class="d3"><a href="#FN-USER-002">FN-USER-002 계정 만들기</a></li><li class="d3"><a href="#게시글-post-2">게시글 (POST)</a></li><li class="d3"><a href="#FN-POST-001">FN-POST-001 게시글 목록 보기</a></li><li class="d3"><a href="#FN-POST-002">FN-POST-002 게시글 상세 보기</a></li><li class="d3"><a href="#FN-POST-003">FN-POST-003 게시글 이미지 올리기</a></li><li class="d3"><a href="#FN-POST-004">FN-POST-004 게시글 등록</a></li><li class="d3"><a href="#FN-POST-005">FN-POST-005 게시글 삭제</a></li><li class="d3"><a href="#댓글-comment-2">댓글 (COMMENT)</a></li><li class="d3"><a href="#FN-COMMENT-001">FN-COMMENT-001 댓글 작성</a></li><li class="d3"><a href="#FN-COMMENT-002">FN-COMMENT-002 댓글 삭제</a></li><li class="d3"><a href="#좋아요-like-2">좋아요 (LIKE)</a></li><li class="d3"><a href="#FN-LIKE-001">FN-LIKE-001 좋아요 누르기·취소</a></li><li class="d2"><a href="#6-데이터-항목-정의">6. 데이터 항목 정의</a></li><li class="d2"><a href="#7-비기능-요구사항">7. 비기능 요구사항</a></li></ul></nav>
+</div>
+<script src="assets/mermaid.min.js"></script>
+<script src="assets/search-index.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

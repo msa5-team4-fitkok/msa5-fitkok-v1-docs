@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>시작 페이지 · meerkatgram 교육 문서</title>
+<link rel="stylesheet" href="contents/assets/highlight.css">
+<link rel="stylesheet" href="contents/assets/style.css">
+</head>
+<body data-base="contents/">
+<header class="top">
+  <button type="button" class="menu" aria-controls="side" aria-expanded="false">목록</button>
+  <a class="brand" href="index.html">meerkatgram <span>교육 문서</span></a>
+  <div class="search"><input type="search" id="q" placeholder="문서 검색 (예: 갱신, E21, POL-AUTH-05)" autocomplete="off"><div id="results" hidden></div></div>
+</header>
+<div class="layout">
+<nav class="side" id="side"><ul><li><a href="index.html" class="current">시작 페이지</a></li></ul><p class="nav-title">교재</p><ul><li><a href="contents/textbook-00-orientation.html">0. 오리엔테이션</a></li><li><a href="contents/textbook-01-setup.html">1. 환경 준비와 실행</a></li><li><a href="contents/textbook-02-backend-structure.html">2. 백엔드 구조와 공통 처리</a></li><li><a href="contents/textbook-03-database-mybatis.html">3. 데이터베이스와 MyBatis</a></li><li><a href="contents/textbook-04-image-upload.html">4. 이미지 올리기</a></li><li><a href="contents/textbook-05-signup.html">5. 회원가입</a></li><li><a href="contents/textbook-06-login-token.html">6. 로그인과 토큰</a></li><li><a href="contents/textbook-07-authorization.html">7. 인가</a></li><li><a href="contents/textbook-08-post-comment-like.html">8. 게시글, 댓글, 좋아요</a></li><li><a href="contents/textbook-09-frontend-structure.html">9. 클라이언트 구조</a></li><li><a href="contents/textbook-10-frontend-auth.html">10. API 요청과 로그인 상태</a></li><li><a href="contents/textbook-11-frontend-screens.html">11. 화면</a></li></ul><p class="nav-title">플로우차트</p><ul><li><a href="contents/flowcharts.html">플로우차트 모음</a></li></ul><p class="nav-title">설계 문서</p><ul><li><a href="contents/01-business-policy.html">정책서</a></li><li><a href="contents/02-requirements-specification.html">요구사항 명세서</a></li><li><a href="contents/03-architecture-design.html">아키텍처 설계서</a></li><li><a href="contents/04-database-erd-design.html">ERD 설계서</a></li><li><a href="contents/05-api-design.html">API 설계서</a></li><li><a href="contents/06-screen-design.html">화면 설계서</a></li></ul><p class="nav-title">화면 시안</p><ul><li><a href="contents/prototype/screens.html" target="_blank" rel="noopener">시안 열기</a></li></ul></nav>
+<main>
+<article class="doc home"><h1>meerkatgram 교육 문서</h1>
+<p>사진과 짧은 글을 올리고 댓글과 좋아요를 남기는 서비스 <strong>meerkatgram</strong>의 교재와 설계 문서다.</p>
+<h2>어디부터 읽을까</h2>
+<div class="table-wrap"><table><thead><tr><th>지금 하려는 일</th><th>볼 곳</th></tr></thead><tbody><tr><td>처음 시작한다</td><td><a href="contents/textbook-00-orientation.html">0. 오리엔테이션</a> → <a href="contents/textbook-01-setup.html">1. 환경 준비와 실행</a></td></tr><tr><td>백엔드 코드를 이해한다</td><td><a href="contents/textbook-02-backend-structure.html">2장</a>부터 8장까지 순서대로</td></tr><tr><td>화면 코드를 이해한다</td><td><a href="contents/textbook-09-frontend-structure.html">9장</a>부터 11장까지</td></tr><tr><td>기능이 화면에서 데이터베이스까지 어떻게 흘러가는지 그림으로 본다</td><td><a href="contents/flowcharts.html">플로우차트 모음</a></td></tr><tr><td>&quot;원래 어떻게 동작해야 하지?&quot;가 궁금하다</td><td>설계 문서</td></tr></tbody></table></div><p>교재는 &quot;<strong>어떻게 만들었는가</strong>&quot;를, 설계 문서는 &quot;<strong>무엇이어야 하는가</strong>&quot;를 말한다. 둘이 다르면 설계 문서가 기준이다.</p>
+<h2 id="textbook">교재</h2><div class="doc-cards"><a class="doc-card" href="contents/textbook-00-orientation.html"><strong>0. 오리엔테이션</strong><span>목표, 전체 구성, 학습 순서</span></a><a class="doc-card" href="contents/textbook-01-setup.html"><strong>1. 환경 준비와 실행</strong><span>데이터베이스, 객체 저장소, 환경 값, 실행 확인</span></a><a class="doc-card" href="contents/textbook-02-backend-structure.html"><strong>2. 백엔드 구조와 공통 처리</strong><span>계층, 설정, 공통 응답, 검증, 예외 처리</span></a><a class="doc-card" href="contents/textbook-03-database-mybatis.html"><strong>3. 데이터베이스와 MyBatis</strong><span>테이블, 매퍼, 논리 삭제, 조인</span></a><a class="doc-card" href="contents/textbook-04-image-upload.html"><strong>4. 이미지 올리기</strong><span>객체 저장소, 파일 검사, 이미지 주소</span></a><a class="doc-card" href="contents/textbook-05-signup.html"><strong>5. 회원가입</strong><span>입력 검증, 비밀번호 해시, 중복 처리</span></a><a class="doc-card" href="contents/textbook-06-login-token.html"><strong>6. 로그인과 토큰</strong><span>JWT, 쿠키, 갱신, 로그아웃</span></a><a class="doc-card" href="contents/textbook-07-authorization.html"><strong>7. 인가</strong><span>보안 설정, 토큰 필터, 권한과 작성자 확인</span></a><a class="doc-card" href="contents/textbook-08-post-comment-like.html"><strong>8. 게시글, 댓글, 좋아요</strong><span>페이지네이션, 상세, 함께 삭제, 좋아요</span></a><a class="doc-card" href="contents/textbook-09-frontend-structure.html"><strong>9. 클라이언트 구조</strong><span>폴더, 라우터, 컴포넌트, 스타일</span></a><a class="doc-card" href="contents/textbook-10-frontend-auth.html"><strong>10. API 요청과 로그인 상태</strong><span>인터셉터, 인증 스토어, 라우터 가드</span></a><a class="doc-card" href="contents/textbook-11-frontend-screens.html"><strong>11. 화면</strong><span>오류 처리, 화면별 동작, 늦은 응답</span></a></div><h2 id="flow">플로우차트</h2><div class="doc-cards"><a class="doc-card" href="contents/flowcharts.html"><strong>플로우차트 모음</strong><span>기능별 전체 길과 조건에 따라 갈라지는 흐름을 한곳에 모았다</span></a></div><h2 id="design">설계 문서</h2><div class="doc-cards"><a class="doc-card" href="contents/01-business-policy.html"><strong>정책서</strong><span>여러 기능이 함께 따르는 규칙과 값</span></a><a class="doc-card" href="contents/02-requirements-specification.html"><strong>요구사항 명세서</strong><span>기능의 동작, 입력 값, 예외, 수용 기준</span></a><a class="doc-card" href="contents/03-architecture-design.html"><strong>아키텍처 설계서</strong><span>기술 스택, 구성 요소, 주요 흐름</span></a><a class="doc-card" href="contents/04-database-erd-design.html"><strong>ERD 설계서</strong><span>테이블, 컬럼, 관계</span></a><a class="doc-card" href="contents/05-api-design.html"><strong>API 설계서</strong><span>경로, 요청, 응답, 오류 코드</span></a><a class="doc-card" href="contents/06-screen-design.html"><strong>화면 설계서</strong><span>화면의 항목, 동작, 안내</span></a></div><div class="doc-cards"><a class="doc-card" href="contents/prototype/screens.html" target="_blank" rel="noopener"><strong>화면 시안</strong><span>브라우저에서 눌러 보는 화면 모양</span></a></div><h2>문서의 ID 읽기</h2>
+<p>본문의 ID를 누르면 그 ID를 정한 곳으로 이동한다.</p>
+<div class="table-wrap"><table><thead><tr><th>ID의 모양</th><th>뜻</th><th>정한 문서</th></tr></thead><tbody><tr><td><code>POL-…</code></td><td>정책</td><td><a href="contents/01-business-policy.html">정책서</a></td></tr><tr><td><code>REQ-…</code>, <code>FN-…</code></td><td>요구사항, 기능</td><td><a href="contents/02-requirements-specification.html">요구사항 명세서</a></td></tr><tr><td><code>NFR-…</code></td><td>비기능 요구사항</td><td><a href="contents/02-requirements-specification.html">요구사항 명세서</a></td></tr><tr><td><code>DEC-ARCH-…</code></td><td>아키텍처의 설계 결정</td><td><a href="contents/03-architecture-design.html">아키텍처 설계서</a></td></tr><tr><td><code>DEC-ERD-…</code></td><td>데이터의 설계 결정</td><td><a href="contents/04-database-erd-design.html">ERD 설계서</a></td></tr><tr><td><code>API-…</code>, <code>DEC-API-…</code></td><td>API, API의 설계 결정</td><td><a href="contents/05-api-design.html">API 설계서</a></td></tr><tr><td><code>SCR-…</code>, <code>DEC-SCR-…</code></td><td>화면, 화면의 설계 결정</td><td><a href="contents/06-screen-design.html">화면 설계서</a></td></tr><tr><td><code>E01</code>~<code>E99</code></td><td>오류 코드</td><td><a href="contents/05-api-design.html#34-오류-코드">API 설계서의 오류 코드</a></td></tr></tbody></table></div><h2>이렇게 쓰면 편하다</h2>
+<ul>
+<li>위쪽 <strong>검색</strong>에 낱말이나 ID를 넣는다. 여러 낱말을 넣으면 모두 들어 있는 곳을 찾는다.</li>
+<li>코드는 <strong>복사</strong> 버튼으로 옮긴다.</li>
+<li>교재의 <strong>확인하기</strong>는 해 본 항목에 표시할 수 있다. 표시는 지금 쓰는 브라우저에 저장한다.</li>
+<li><strong>초록 점선 상자</strong>는 이해를 돕기 위해 덧붙인 요약과 그림이다. 기준은 본문이다.</li>
+</ul>
+</article>
+</main>
+<div class="toc"></div>
+</div>
+<script src="contents/assets/search-index.js"></script>
+<script src="contents/assets/app.js"></script>
+</body>
+</html>

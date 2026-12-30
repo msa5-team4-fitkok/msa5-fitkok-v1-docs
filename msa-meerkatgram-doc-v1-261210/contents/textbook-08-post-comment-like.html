@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>8. 게시글, 댓글, 좋아요 · meerkatgram 교육 문서</title>
+<link rel="stylesheet" href="assets/highlight.css">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-base="">
+<header class="top">
+  <button type="button" class="menu" aria-controls="side" aria-expanded="false">목록</button>
+  <a class="brand" href="../index.html">meerkatgram <span>교육 문서</span></a>
+  <div class="search"><input type="search" id="q" placeholder="문서 검색 (예: 갱신, E21, POL-AUTH-05)" autocomplete="off"><div id="results" hidden></div></div>
+</header>
+<div class="layout">
+<nav class="side" id="side"><ul><li><a href="../index.html">시작 페이지</a></li></ul><p class="nav-title">교재</p><ul><li><a href="textbook-00-orientation.html">0. 오리엔테이션</a></li><li><a href="textbook-01-setup.html">1. 환경 준비와 실행</a></li><li><a href="textbook-02-backend-structure.html">2. 백엔드 구조와 공통 처리</a></li><li><a href="textbook-03-database-mybatis.html">3. 데이터베이스와 MyBatis</a></li><li><a href="textbook-04-image-upload.html">4. 이미지 올리기</a></li><li><a href="textbook-05-signup.html">5. 회원가입</a></li><li><a href="textbook-06-login-token.html">6. 로그인과 토큰</a></li><li><a href="textbook-07-authorization.html">7. 인가</a></li><li><a href="textbook-08-post-comment-like.html" class="current" aria-current="page">8. 게시글, 댓글, 좋아요</a></li><li><a href="textbook-09-frontend-structure.html">9. 클라이언트 구조</a></li><li><a href="textbook-10-frontend-auth.html">10. API 요청과 로그인 상태</a></li><li><a href="textbook-11-frontend-screens.html">11. 화면</a></li></ul><p class="nav-title">플로우차트</p><ul><li><a href="flowcharts.html">플로우차트 모음</a></li></ul><p class="nav-title">설계 문서</p><ul><li><a href="01-business-policy.html">정책서</a></li><li><a href="02-requirements-specification.html">요구사항 명세서</a></li><li><a href="03-architecture-design.html">아키텍처 설계서</a></li><li><a href="04-database-erd-design.html">ERD 설계서</a></li><li><a href="05-api-design.html">API 설계서</a></li><li><a href="06-screen-design.html">화면 설계서</a></li></ul><p class="nav-title">화면 시안</p><ul><li><a href="prototype/screens.html" target="_blank" rel="noopener">시안 열기</a></li></ul></nav>
+<main>
+<article class="doc book doc-08-post-comment-like"><p class="kind">교재</p><h1>8. 게시글, 댓글, 좋아요</h1><div class="added summary"><p class="added-tag">덧붙인 요약 · 기준은 아래 본문</p><ul>
+<li>목록은 한 건을 더 조회해 다음 페이지가 있는지 알아낸다</li>
+<li>게시글을 삭제하면 댓글과 좋아요도 함께 숨긴다. <strong>하나의 트랜잭션</strong>이다</li>
+<li>좋아요는 SQL 한 번으로 누르기와 취소를 처리한다</li>
+<li>좋아요 수는 저장하지 않고 조회할 때 센다</li>
+</ul>
+</div><p>관련 문서: <a class="ref" href="02-requirements-specification.html#FN-POST-001" title="게시글 목록 보기"><code>FN-POST-001</code></a>~<code>005</code>, <a class="ref" href="02-requirements-specification.html#FN-COMMENT-001" title="댓글 작성"><code>FN-COMMENT-001</code></a>~<code>002</code>, <a class="ref" href="02-requirements-specification.html#FN-LIKE-001" title="좋아요 누르기·취소"><code>FN-LIKE-001</code></a></p>
+<section class="part"><h2 id="1강-목록과-페이지네이션">1강. 목록과 페이지네이션</h2><div class="added"><p class="added-tag">이해를 돕는 덧붙임</p><figure class="diagram"><pre class="mermaid">%% flow: 백엔드 | 목록의 다음 페이지 확인 | 한 건을 더 조회해 다음 페이지가 있는지 알아낸다.
+flowchart TD
+  S([&quot;GET /api/posts?page=쪽 번호&quot;]) --&gt; T{&quot;액세스 토큰이 올바른가?&lt;br/&gt;(헤더가 있을 때)&quot;}
+  T --&gt;|아니오| E4[&quot;E04&quot;]
+  T --&gt;|예| A{&quot;쪽 번호가 0 이상인가?&lt;br/&gt;(생략하면 0)&quot;}
+  A --&gt;|아니오| E21[&quot;E21&quot;]
+  A --&gt;|예| B[&quot;건너뛸 개수를 구함&lt;br/&gt;쪽 번호 × 6&quot;]
+  B --&gt; C[&quot;최신 순으로 7건을 조회&lt;br/&gt;(6건 + 다음 쪽 확인용 1건)&quot;]
+  C --&gt; D{&quot;7건이 왔는가?&quot;}
+  D --&gt;|예| R1([&quot;6건만 응답&lt;br/&gt;hasNext: true&quot;])
+  D --&gt;|&quot;아니오&lt;br/&gt;(6건 이하)&quot;| R2([&quot;받은 건수만큼 응답&lt;br/&gt;hasNext: false&quot;])
+  classDef err fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
+  class E4,E21 err</pre></figure></div><div class="box goal" id="학습-목표"><p class="box-title">학습 목표</p><ul>
+<li><code>LIMIT</code>, <code>OFFSET</code>으로 페이지를 나눌 수 있다</li>
+<li>전체 개수를 세지 않고 다음 페이지가 있는지 알 수 있다</li>
+</ul>
+</div><div class="code"><div class="code-head"><span class="code-file"><span class="code-file-label">파일:</span> src/main/resources/mappers/PostMapper.xml</span><button type="button" class="copy">복사</button></div><pre><code class="hljs">    <span class="hljs-tag">&lt;<span class="hljs-name">select</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;pagination&quot;</span> <span class="hljs-attr">resultType</span>=<span class="hljs-string">&quot;com.meerkatgram.v1.domain.post.entity.Post&quot;</span>&gt;</span>
+        SELECT id, image
+        FROM posts
+        WHERE deleted_at IS NULL
+        ORDER BY created_at DESC, id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    <span class="hljs-tag">&lt;/<span class="hljs-name">select</span>&gt;</span></code></pre></div><ul>
+<li>목록은 로그인하지 않아도 볼 수 있으므로 <strong><code>id</code>와 <code>image</code>만 조회</strong>한다. 내용과 작성자는 공개하지 않는다(<a class="ref" href="01-business-policy.html#POL-AUTH-01" title="역할과 접근 권한"><code>POL-AUTH-01</code></a>).</li>
+<li><code>ORDER BY</code>에 <code>id DESC</code>를 더했다. 작성 시각이 같은 행의 순서가 매번 달라지면 페이지를 넘길 때 같은 글이 또 나오거나 빠질 수 있다.</li>
+</ul>
+<div class="code"><div class="code-head"><span class="code-file"><span class="code-file-label">파일:</span> domain/post/service/PostService.java</span><button type="button" class="copy">복사</button></div><pre><code class="hljs">    <span class="hljs-keyword">public</span> <span class="hljs-type">PostIndexResponseDTO</span> <span class="hljs-title function_">index</span><span class="hljs-params">(PostIndexRequestDTO postIndexRequestDTO)</span> {
+        <span class="hljs-type">int</span> <span class="hljs-variable">page</span> <span class="hljs-operator">=</span> postIndexRequestDTO.page();
+        <span class="hljs-type">long</span> <span class="hljs-variable">offset</span> <span class="hljs-operator">=</span> (<span class="hljs-type">long</span>) page * PAGE_SIZE;
+
+        <span class="hljs-comment">// 다음 페이지가 있는지 알기 위해 한 건을 더 조회</span>
+        <span class="hljs-type">List</span>&lt;Post&gt; <span class="hljs-variable">posts</span> <span class="hljs-operator">=</span> postMapper.pagination(offset, PAGE_SIZE + <span class="hljs-number">1</span>);
+        <span class="hljs-type">boolean</span> <span class="hljs-variable">hasNext</span> <span class="hljs-operator">=</span> posts.size() &gt; PAGE_SIZE;
+
+        <span class="hljs-keyword">return</span> PostIndexResponseDTO.from(hasNext ? posts.subList(<span class="hljs-number">0</span>, PAGE_SIZE) : posts, page, hasNext);
+    }</code></pre></div><ul>
+<li>한 페이지는 6개다. <strong>7개를 조회해</strong> 7개가 오면 다음 페이지가 있다. <code>COUNT(*)</code> 조회가 필요 없다.</li>
+<li><code>(long) page * PAGE_SIZE</code>: <code>int</code>끼리 곱하면 큰 페이지 번호에서 넘칠 수 있다.</li>
+</ul>
+<p>응답:</p>
+<div class="code"><div class="code-head"><span class="code-lang">json</span><button type="button" class="copy">복사</button></div><pre><code class="hljs"><span class="hljs-punctuation">{</span><span class="hljs-attr">&quot;code&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-string">&quot;00&quot;</span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;message&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-string">&quot;SUCCESS&quot;</span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;payload&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-punctuation">{</span><span class="hljs-attr">&quot;posts&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-punctuation">[</span><span class="hljs-punctuation">{</span><span class="hljs-attr">&quot;id&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-number">3</span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;image&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-string">&quot;http://...&quot;</span><span class="hljs-punctuation">}</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;page&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-number">0</span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;hasNext&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">}</span><span class="hljs-punctuation">}</span></code></pre></div><aside class="callout note"><p><code>OFFSET</code> 방식은 보는 동안 새 글이 올라오면 다음 페이지에 앞에서 본 글이 다시 나올 수 있다.</p>
+</aside><div class="box recap" id="1강-정리"><p class="box-title">1강 정리</p><ul>
+<li>필요한 열만 조회한다</li>
+<li>한 건 더 조회해 <code>hasNext</code>를 정한다</li>
+</ul>
+</div></section>
+<section class="part"><h2 id="2강-상세-조회">2강. 상세 조회</h2><div class="box goal" id="학습-목표-2"><p class="box-title">학습 목표</p><ul>
+<li>여러 조회 결과를 하나의 응답으로 조립할 수 있다</li>
+</ul>
+</div><div class="code"><div class="code-head"><span class="code-file"><span class="code-file-label">파일:</span> domain/post/service/PostService.java</span><button type="button" class="copy">복사</button></div><pre><code class="hljs">    <span class="hljs-meta">@Transactional(readOnly = true)</span>
+    <span class="hljs-keyword">public</span> <span class="hljs-type">PostDetailResponseDTO</span> <span class="hljs-title function_">show</span><span class="hljs-params">(<span class="hljs-type">long</span> id, <span class="hljs-type">long</span> userId)</span> {
+        <span class="hljs-type">PostWithAuthor</span> <span class="hljs-variable">post</span> <span class="hljs-operator">=</span> postMapper.findWithAuthorById(id)
+            .orElseThrow(() -&gt; <span class="hljs-keyword">new</span> <span class="hljs-title class_">BusinessException</span>(CustomErrorCode.NOT_FOUND_RESOURCE_ERROR, <span class="hljs-string">&quot;이미 삭제된 게시글: &quot;</span> + id));
+
+        <span class="hljs-type">long</span> <span class="hljs-variable">likeCount</span> <span class="hljs-operator">=</span> likeMapper.countByPostId(id);
+        <span class="hljs-type">boolean</span> <span class="hljs-variable">liked</span> <span class="hljs-operator">=</span> likeMapper.findByPostIdAndUserId(id, userId)
+            .map(Like::getIsLiked)
+            .orElse(<span class="hljs-literal">false</span>);
+        <span class="hljs-type">List</span>&lt;CommentWithAuthor&gt; <span class="hljs-variable">comments</span> <span class="hljs-operator">=</span> commentMapper.findAllWithAuthorByPostId(id);
+
+        <span class="hljs-keyword">return</span> PostDetailResponseDTO.from(post, likeCount, liked, comments);
+    }</code></pre></div><ul>
+<li>게시글(+작성자), 좋아요 수, 내가 눌렀는지, 댓글 목록(+작성자)을 조회한다.</li>
+<li>댓글의 작성자는 <strong>조인으로 한 번에</strong> 가져온다. 댓글마다 작성자를 따로 조회하면 댓글 수만큼 SQL이 늘어난다(N+1 문제).</li>
+<li>좋아요 수는 저장하지 않고 <strong>조회할 때 센다</strong>(<a class="ref" href="04-database-erd-design.html#DEC-ERD-05" title="좋아요 수를 저장하지 않고 조회할 때 센다"><code>DEC-ERD-05</code></a>).</li>
+</ul>
+<h3 id="엔티티를-그대로-응답하지-않는-이유">엔티티를 그대로 응답하지 않는 이유</h3><div class="code"><div class="code-head"><span class="code-file"><span class="code-file-label">파일:</span> domain/post/response/AuthorResponseDTO.java</span><button type="button" class="copy">복사</button></div><pre><code class="hljs">    <span class="hljs-comment">// 작성자 정보가 없으면 null</span>
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">static</span> <span class="hljs-type">AuthorResponseDTO</span> <span class="hljs-title function_">from</span><span class="hljs-params">(Author author)</span> {
+        <span class="hljs-keyword">if</span>(author == <span class="hljs-literal">null</span>) {
+            <span class="hljs-keyword">return</span> <span class="hljs-literal">null</span>;
+        }
+        <span class="hljs-keyword">return</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">AuthorResponseDTO</span>(author.getId(), author.getNickname(), author.getProfile());
+    }</code></pre></div><p>응답 DTO는 <strong>내보낼 값만</strong> 담는다. 테이블에 컬럼이 늘어도 응답이 저절로 바뀌지 않는다. 회원의 비밀번호나 리프레시 토큰이 실수로 나가는 일을 막는다.</p>
+</section>
+<section class="part"><h2 id="3강-게시글-등록">3강. 게시글 등록</h2><div class="box goal" id="학습-목표-3"><p class="box-title">학습 목표</p><ul>
+<li>등록이 처리되는 단계를 설명할 수 있다</li>
+</ul>
+</div><p>화면은 두 API를 차례로 부른다.</p>
+<div class="code"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy">복사</button></div><pre><code class="hljs">① POST /api/files/posts/images   이미지 올리기  → fileUri
+② POST /api/posts                { &quot;content&quot;: &quot;...&quot;, &quot;image&quot;: &quot;&lt;fileUri&gt;&quot; }</code></pre></div><p>②의 처리 순서 (<a class="ref" href="05-api-design.html#API-POST-004" title="게시글 등록"><code>API-POST-004</code></a>):</p>
+<ol>
+<li>입력 값 확인: 내용과 이미지 주소가 비어 있지 않고 허용 길이 이내</li>
+<li>로그인 확인</li>
+<li>사용할 수 있는 이미지 주소인지, 저장소에 파일이 있는지 확인(<a class="ref" href="01-business-policy.html#POL-COM-02" title="이미지 파일"><code>POL-COM-02</code></a>)</li>
+<li>저장. <strong>작성자는 토큰의 회원 번호</strong>다. 요청 본문에서 받지 않는다</li>
+<li>데이터베이스가 만든 값(번호, 작성 일시)을 담아 응답. 화면은 <code>payload.id</code>로 상세 화면에 이동한다</li>
+</ol>
+<p>1번과 3번에서 거부하면 <code>E21</code>로 응답한다(<a href="textbook-02-backend-structure.html">2장</a> 5강).</p>
+<div class="code"><div class="code-head"><span class="code-file"><span class="code-file-label">파일:</span> domain/post/controller/PostController.java</span><button type="button" class="copy">복사</button></div><pre><code class="hljs">        <span class="hljs-type">long</span> <span class="hljs-variable">userId</span> <span class="hljs-operator">=</span> Long.parseLong(authentication.getName());
+        <span class="hljs-keyword">return</span> ResponseEntity.ok(GlobalResponseDTO.success(postService.store(userId, postStoreRequestDTO)));</code></pre></div><p>서비스는 <code>Authentication</code>이 아니라 <strong>회원 번호(<code>long</code>)</strong>를 받는다. 서비스가 Spring Security를 몰라도 되고, 다른 곳에서 부르기도 쉽다.</p>
+</section>
+<section class="part"><h2 id="4강-함께-삭제하기">4강. 함께 삭제하기</h2><div class="added"><p class="added-tag">이해를 돕는 덧붙임</p><figure class="diagram"><pre class="mermaid">%% flow: 백엔드 | 게시글을 함께 삭제하기 | 댓글, 좋아요, 게시글을 한 트랜잭션에서 숨긴다.
+flowchart LR
+  subgraph T[&quot;하나의 트랜잭션: 모두 성공하거나 모두 취소&quot;]
+    A[&quot;댓글 숨김&quot;] --&gt; B[&quot;좋아요 숨김&quot;] --&gt; C[&quot;게시글 숨김&quot;]
+  end</pre></figure></div><div class="box goal" id="학습-목표-4"><p class="box-title">학습 목표</p><ul>
+<li>여러 SQL을 하나의 트랜잭션으로 묶어야 하는 이유를 설명할 수 있다</li>
+</ul>
+</div><p>게시글을 삭제하면 그 게시글의 댓글과 좋아요도 숨긴다. 이미지 파일은 보관한다(<a class="ref" href="01-business-policy.html#POL-COM-01" title="삭제와 보관"><code>POL-COM-01</code></a>).</p>
+<div class="code"><div class="code-head"><span class="code-file"><span class="code-file-label">파일:</span> domain/post/service/PostService.java</span><button type="button" class="copy">복사</button></div><pre><code class="hljs">        <span class="hljs-comment">// 게시글과 딸린 댓글, 좋아요를 논리 삭제 (이미지 파일은 보관)</span>
+        commentMapper.softDeleteByPostId(post.getId());
+        likeMapper.softDeleteByPostId(post.getId());
+        postMapper.softDeleteById(post.getId());</code></pre></div><p>이 메서드에는 <code>@Transactional(rollbackFor = Exception.class)</code>이 있다.</p>
+<ul>
+<li>세 SQL은 <strong>모두 성공하거나 모두 취소</strong>된다. 중간에 실패해 &quot;게시글은 보이는데 댓글만 사라진&quot; 상태가 되지 않는다.</li>
+<li>논리 삭제라서 외래키의 연쇄 삭제는 동작하지 않는다. 딸린 데이터는 <strong>코드가 직접</strong> 표시한다.</li>
+<li><code>rollbackFor = Exception.class</code>: 기본 설정은 <code>RuntimeException</code>과 <code>Error</code>에서만 되돌린다. 모든 예외에서 되돌리도록 지정한다.</li>
+</ul>
+<div class="box recap" id="4강-정리"><p class="box-title">4강 정리</p><ul>
+<li>함께 바뀌어야 하는 데이터는 하나의 트랜잭션으로 처리한다</li>
+</ul>
+</div></section>
+<section class="part"><h2 id="5강-댓글">5강. 댓글</h2><div class="box goal" id="학습-목표-5"><p class="box-title">학습 목표</p><ul>
+<li>저장한 결과를 응답에 담을 수 있다</li>
+</ul>
+</div><div class="code"><div class="code-head"><span class="code-file"><span class="code-file-label">파일:</span> domain/post/service/CommentService.java</span><button type="button" class="copy">복사</button></div><pre><code class="hljs">    <span class="hljs-meta">@Transactional(rollbackFor = Exception.class)</span>
+    <span class="hljs-keyword">public</span> <span class="hljs-type">CommentResponseDTO</span> <span class="hljs-title function_">store</span><span class="hljs-params">(<span class="hljs-type">long</span> postId, <span class="hljs-type">long</span> userId, CommentStoreRequestDTO commentStoreRequestDTO)</span> {
+        <span class="hljs-comment">// 삭제되지 않은 게시글에만 작성 가능</span>
+        postMapper.findById(postId)
+            .orElseThrow(() -&gt; <span class="hljs-keyword">new</span> <span class="hljs-title class_">BusinessException</span>(CustomErrorCode.NOT_FOUND_RESOURCE_ERROR, <span class="hljs-string">&quot;댓글 작성 실패: 게시글 없음 &quot;</span> + postId));
+
+        <span class="hljs-type">Comment</span> <span class="hljs-variable">comment</span> <span class="hljs-operator">=</span> Comment.create(postId, userId, commentStoreRequestDTO.content());
+        commentMapper.insert(comment);
+
+        <span class="hljs-comment">// 작성자 정보와 DB에서 생성한 값을 응답에 담기위해 다시 조회</span>
+        <span class="hljs-type">CommentWithAuthor</span> <span class="hljs-variable">savedComment</span> <span class="hljs-operator">=</span> commentMapper.findWithAuthorById(comment.getId())
+            .orElseThrow(() -&gt; <span class="hljs-keyword">new</span> <span class="hljs-title class_">BusinessException</span>(CustomErrorCode.NOT_FOUND_RESOURCE_ERROR, <span class="hljs-string">&quot;댓글 조회 실패: &quot;</span> + comment.getId()));
+
+        <span class="hljs-keyword">return</span> CommentResponseDTO.from(savedComment);
+    }</code></pre></div><ul>
+<li>외래키는 <strong>삭제 표시된</strong> 게시글의 참조를 막지 못한다. 게시글이 보이는 상태인지 먼저 확인한다.</li>
+<li>저장한 뒤 작성자와 함께 다시 조회해 응답한다. 화면은 이 응답을 목록에 붙이기만 하면 되고, 상세를 다시 부르지 않는다.</li>
+</ul>
+<p>삭제는 <code>SUPER</code> 회원이 본인의 댓글만 할 수 있다(7장의 작성자 확인).</p>
+</section>
+<section class="part"><h2 id="6강-좋아요">6강. 좋아요</h2><div class="added"><p class="added-tag">이해를 돕는 덧붙임</p><figure class="diagram"><pre class="mermaid">%% flow: 백엔드 | 좋아요 누르기와 취소 | API는 하나이고, 지금의 상태를 뒤집는다.
+flowchart TD
+  S([&quot;POST /api/posts/{postId}/likes&quot;]) --&gt; T{&quot;액세스 토큰이&lt;br/&gt;올바른가?&lt;br/&gt;(헤더가 있을 때)&quot;}
+  T --&gt;|아니오| E4[&quot;E04&quot;]
+  T --&gt;|예| V{&quot;게시글 번호가&lt;br/&gt;1 이상인가?&quot;}
+  V --&gt;|아니오| E21[&quot;E21&quot;]
+  V --&gt;|예| L{&quot;로그인했는가?&quot;}
+  L --&gt;|아니오| E2[&quot;E02&quot;]
+  L --&gt;|예| A{&quot;삭제되지 않은&lt;br/&gt;게시글인가?&quot;}
+  A --&gt;|아니오| E[&quot;E10&quot;]
+  A --&gt;|예| B{&quot;이 회원의 좋아요 행이&lt;br/&gt;이미 있는가?&lt;br/&gt;(SQL 한 번으로 처리)&quot;}
+  B --&gt;|&quot;아니오 (처음)&quot;| C[&quot;행을 만들고&lt;br/&gt;좋아요 상태로 둠&quot;]
+  B --&gt;|예| D[&quot;상태를 반대로 바꿈&lt;br/&gt;(좋아요 ↔ 취소)&quot;]
+  C --&gt; Q[&quot;지금 상태와 좋아요 수를&lt;br/&gt;다시 조회&quot;]
+  D --&gt; Q
+  Q --&gt; R([&quot;바뀐 상태와&lt;br/&gt;좋아요 수를 응답&quot;])
+  classDef err fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
+  class E4,E21,E2,E err</pre></figure></div><div class="box goal" id="학습-목표-6"><p class="box-title">학습 목표</p><ul>
+<li>누르기와 취소를 SQL 한 번으로 처리할 수 있다</li>
+</ul>
+</div><p>API는 하나다. 누르지 않은 상태면 좋아요, 누른 상태면 취소한다.</p>
+<div class="code"><div class="code-head"><span class="code-file"><span class="code-file-label">파일:</span> src/main/resources/mappers/LikeMapper.xml</span><button type="button" class="copy">복사</button></div><pre><code class="hljs">    <span class="hljs-tag">&lt;<span class="hljs-name">insert</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;toggle&quot;</span>&gt;</span>
+        INSERT INTO likes (post_id, user_id, is_liked, created_at, updated_at)
+        VALUES (#{postId}, #{userId}, TRUE, NOW(), NOW())
+        ON DUPLICATE KEY UPDATE
+            is_liked = NOT is_liked,
+            updated_at = NOW()
+    <span class="hljs-tag">&lt;/<span class="hljs-name">insert</span>&gt;</span></code></pre></div><ul>
+<li><code>(post_id, user_id)</code>는 유일하다. 처음이면 행을 만들고, 이미 있으면 <strong><code>is_liked</code>를 반대로</strong> 바꾼다.</li>
+<li>취소해도 행을 지우지 않는다(<a class="ref" href="04-database-erd-design.html#DEC-ERD-04" title="좋아요는 (post_id, user_id)를 유일하게 하고, 취소해도 행을 남겨 is_liked를 바꾼다"><code>DEC-ERD-04</code></a>).</li>
+<li>&quot;조회해 보고 없으면 넣기&quot;로 나누면 빠르게 두 번 눌렀을 때 두 번 넣으려다 실패할 수 있다. <code>ON DUPLICATE KEY UPDATE</code>는 MySQL의 문법이다.</li>
+</ul>
+<div class="code"><div class="code-head"><span class="code-file"><span class="code-file-label">파일:</span> domain/post/service/LikeService.java</span><button type="button" class="copy">복사</button></div><pre><code class="hljs">        likeMapper.toggle(postId, userId);
+
+        <span class="hljs-type">boolean</span> <span class="hljs-variable">liked</span> <span class="hljs-operator">=</span> likeMapper.findByPostIdAndUserId(postId, userId)
+            .map(Like::getIsLiked)
+            .orElse(<span class="hljs-literal">false</span>);
+
+        <span class="hljs-keyword">return</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">LikeResponseDTO</span>(liked, likeMapper.countByPostId(postId));</code></pre></div><p>바뀐 상태와 좋아요 수를 응답한다. 화면이 스스로 1을 더하거나 빼지 않고 <strong>서버의 값을 그대로</strong> 쓴다.</p>
+<aside class="callout note"><p>이 방식은 &quot;지금 상태를 뒤집기&quot;라서 같은 요청을 두 번 보내면 원래대로 돌아간다. 그래서 화면은 응답이 올 때까지 버튼을 누를 수 없게 한다.</p>
+</aside></section>
+<section class="part"><h2 id="확인하기">확인하기</h2><ol class="checklist" start="1"><li><input type="checkbox" data-check="08-post-comment-like:1" aria-label="확인함"><div><code>GET /api/posts?page=0</code>과 <code>page=1</code>의 번호가 겹치지 않는지 확인한다. 마지막 페이지의 <code>hasNext</code>는 <code>false</code>다.</div></li><li><input type="checkbox" data-check="08-post-comment-like:2" aria-label="확인함"><div><code>NORMAL</code> 계정으로 댓글을 쓰고 좋아요를 두 번 누른다. 응답의 <code>liked</code>, <code>likeCount</code>가 어떻게 바뀌는지 본다.</div></li><li><input type="checkbox" data-check="08-post-comment-like:3" aria-label="확인함"><div>데이터베이스의 <code>likes</code>를 조회해 취소한 좋아요의 행이 남아 있는지 확인한다.</div></li><li><input type="checkbox" data-check="08-post-comment-like:4" aria-label="확인함"><div><code>SUPER</code> 계정으로 댓글이 있는 본인의 게시글을 삭제한다. <code>posts</code>, <code>comments</code>, <code>likes</code>의 <code>deleted_at</code>이 함께 채워졌는지 확인한다.</div></li><li><input type="checkbox" data-check="08-post-comment-like:5" aria-label="확인함"><div>삭제한 게시글의 상세 조회와 댓글 작성이 <code>404</code>, <code>E10</code>인지 확인한다.</div></li></ol></section>
+<section class="part"><h2 id="이-챕터에서-본-것">이 챕터에서 본 것</h2><div class="table-wrap"><table><thead><tr><th>항목</th><th>위치</th></tr></thead><tbody><tr><td>게시글, 댓글, 좋아요 API</td><td><code>domain/post/controller</code></td></tr><tr><td>업무 규칙, 트랜잭션</td><td><code>domain/post/service</code></td></tr><tr><td>SQL</td><td><code>src/main/resources/mappers</code></td></tr><tr><td>응답 DTO</td><td><code>domain/post/response</code></td></tr></tbody></table></div><p>백엔드를 모두 살펴봤다. 다음: <a href="textbook-09-frontend-structure.html">클라이언트 구조</a></p>
+</section></article><nav class="pager"><a class="prev" href="textbook-07-authorization.html"><span>이전</span>7. 인가</a><a class="next" href="textbook-09-frontend-structure.html"><span>다음</span>9. 클라이언트 구조</a></nav>
+</main>
+<nav class="toc" aria-label="이 문서의 목차"><p class="nav-title">이 문서의 목차</p><ul><li class="d2"><a href="#1강-목록과-페이지네이션">1강. 목록과 페이지네이션</a></li><li class="d2"><a href="#2강-상세-조회">2강. 상세 조회</a></li><li class="d3"><a href="#엔티티를-그대로-응답하지-않는-이유">엔티티를 그대로 응답하지 않는 이유</a></li><li class="d2"><a href="#3강-게시글-등록">3강. 게시글 등록</a></li><li class="d2"><a href="#4강-함께-삭제하기">4강. 함께 삭제하기</a></li><li class="d2"><a href="#5강-댓글">5강. 댓글</a></li><li class="d2"><a href="#6강-좋아요">6강. 좋아요</a></li><li class="d2"><a href="#확인하기">확인하기</a></li><li class="d2"><a href="#이-챕터에서-본-것">이 챕터에서 본 것</a></li></ul></nav>
+</div>
+<script src="assets/mermaid.min.js"></script>
+<script src="assets/search-index.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

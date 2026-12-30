@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ko" data-role="guest" data-code="e10" data-width="auto" data-sidebar="open">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>오류 - meerkatgram 시안</title>
+  <link rel="stylesheet" href="common.css">
+</head>
+<body>
+  <div class="proto-layout">
+    <!-- 시안 조작과 화면 목록: 설계 대상이 아니다 -->
+    <aside class="proto-sidebar">
+      <section class="proto-section">
+        <div class="proto-title"><strong>시안 조작</strong><span>(설계 대상 아님)</span><button type="button" data-set="sidebar=closed">접기</button></div>
+    <label>화면 폭<select data-proto-key="width"><option value="auto">자동(영역 전체)</option><option value="mobile">모바일 폭</option></select></label>
+    <label>로그인 상태<select data-proto-key="role"><option value="guest">로그인 안 함</option><option value="member">일반 회원</option><option value="super">SUPER 회원</option></select></label>
+    <label>오류 종류<select data-proto-key="code"><option value="e10">존재하지 않는 게시글(E10)</option><option value="e21">잘못된 요청(E21)</option><option value="e80">서버 오류: 데이터베이스 오류(E80)</option><option value="e99">서버 오류: 알 수 없는 시스템 오류(E99)</option><option value="other">그 밖의 서버 코드(예: E31)</option><option value="network">응답 없음(통신 실패)</option><option value="notfound">화면에 없는 주소</option><option value="unknown">오류 정보 없이 직접 열기</option></select></label>
+    <p class="proto-note">상태 세 가지는 해당 없음(이 화면이 오류를 보이는 화면). 오류 코드는 서버에서 받은 코드(E…)가 있을 때만 보인다.</p>
+      </section>
+      <nav class="proto-section proto-screens" aria-label="화면 목록">
+        <strong>화면 목록</strong>
+        <ul>
+        <li><a href="SCR-AUTH-01.html">SCR-AUTH-01 로그인</a></li>
+        <li><a href="SCR-USER-01.html">SCR-USER-01 회원가입</a></li>
+        <li><a href="SCR-POST-01.html">SCR-POST-01 게시글 목록</a></li>
+        <li><a href="SCR-POST-02.html">SCR-POST-02 게시글 상세</a></li>
+        <li><a href="SCR-POST-03.html">SCR-POST-03 게시글 작성</a></li>
+        <li><a href="SCR-COM-01.html" aria-current="page">SCR-COM-01 오류</a></li>
+        </ul>
+      </nav>
+    </aside>
+    <button class="proto-open" type="button" data-when-sidebar="closed" data-set="sidebar=open">시안 조작 열기</button>
+
+    <!-- 실제 화면 -->
+    <div class="screen">
+  <header class="header">
+    <a class="logo" href="SCR-POST-01.html">Meerkatgram</a>
+    <div class="header-actions">
+      <a class="btn btn-small btn-outline" href="SCR-AUTH-01.html" data-when-role="guest">로그인</a>
+      <a class="btn btn-small" href="SCR-USER-01.html" data-when-role="guest">회원가입</a>
+      <a class="btn btn-small" href="SCR-POST-01.html" data-role-after="guest" data-when-role="member super">로그아웃</a>
+    </div>
+  </header>
+  <div class="user-bar" data-when-role="member super">
+    <div class="user-info">
+      <span class="avatar avatar-2" aria-hidden="true"></span>
+      <span class="user-nickname" data-when-role="member">미어캣</span>
+      <span class="user-nickname" data-when-role="super">수달</span>
+    </div>
+    <div class="user-bar-actions">
+      <a class="btn btn-icon" href="SCR-POST-01.html" aria-label="게시글 목록"><span class="icon icon-list"></span></a>
+      <a class="btn btn-icon" href="SCR-POST-03.html" aria-label="게시글 작성"><span class="icon icon-plus"></span></a>
+    </div>
+  </div>
+
+  <main class="page page-narrow">
+    <!-- 접근 권한: 누구나. 오류 정보 없이 직접 열면 일반 오류 안내를 보인다 -->
+    <div class="stack center">
+      <p class="error-text" data-when-code="e10">존재하지 않는 게시글입니다.</p>
+      <p class="error-text" data-when-code="e21">잘못된 요청입니다.</p>
+      <p class="error-text" data-when-code="e80 e99">일시적인 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.</p>
+      <p class="error-text" data-when-code="network">서버에 연결할 수 없습니다.</p>
+      <p class="error-text" data-when-code="notfound">존재하지 않는 페이지입니다.</p>
+      <p class="error-text" data-when-code="unknown other">알 수 없는 오류가 발생했습니다.</p>
+      <p class="error-code" data-when-code="e10">오류 코드 E10</p>
+      <p class="error-code" data-when-code="e21">오류 코드 E21</p>
+      <p class="error-code" data-when-code="e80">오류 코드 E80</p>
+      <p class="error-code" data-when-code="e99">오류 코드 E99</p>
+      <p class="error-code" data-when-code="other">오류 코드 E31</p>
+      <a class="btn" href="SCR-POST-01.html">메인으로</a>
+    </div>
+  </main>
+    </div>
+  </div>
+
+  <script src="prototype.js"></script>
+</body>
+</html>

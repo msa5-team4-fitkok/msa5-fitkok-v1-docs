@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>10. API 요청과 로그인 상태 · meerkatgram 교육 문서</title>
+<link rel="stylesheet" href="assets/highlight.css">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-base="">
+<header class="top">
+  <button type="button" class="menu" aria-controls="side" aria-expanded="false">목록</button>
+  <a class="brand" href="../index.html">meerkatgram <span>교육 문서</span></a>
+  <div class="search"><input type="search" id="q" placeholder="문서 검색 (예: 갱신, E21, POL-AUTH-05)" autocomplete="off"><div id="results" hidden></div></div>
+</header>
+<div class="layout">
+<nav class="side" id="side"><ul><li><a href="../index.html">시작 페이지</a></li></ul><p class="nav-title">교재</p><ul><li><a href="textbook-00-orientation.html">0. 오리엔테이션</a></li><li><a href="textbook-01-setup.html">1. 환경 준비와 실행</a></li><li><a href="textbook-02-backend-structure.html">2. 백엔드 구조와 공통 처리</a></li><li><a href="textbook-03-database-mybatis.html">3. 데이터베이스와 MyBatis</a></li><li><a href="textbook-04-image-upload.html">4. 이미지 올리기</a></li><li><a href="textbook-05-signup.html">5. 회원가입</a></li><li><a href="textbook-06-login-token.html">6. 로그인과 토큰</a></li><li><a href="textbook-07-authorization.html">7. 인가</a></li><li><a href="textbook-08-post-comment-like.html">8. 게시글, 댓글, 좋아요</a></li><li><a href="textbook-09-frontend-structure.html">9. 클라이언트 구조</a></li><li><a href="textbook-10-frontend-auth.html" class="current" aria-current="page">10. API 요청과 로그인 상태</a></li><li><a href="textbook-11-frontend-screens.html">11. 화면</a></li></ul><p class="nav-title">플로우차트</p><ul><li><a href="flowcharts.html">플로우차트 모음</a></li></ul><p class="nav-title">설계 문서</p><ul><li><a href="01-business-policy.html">정책서</a></li><li><a href="02-requirements-specification.html">요구사항 명세서</a></li><li><a href="03-architecture-design.html">아키텍처 설계서</a></li><li><a href="04-database-erd-design.html">ERD 설계서</a></li><li><a href="05-api-design.html">API 설계서</a></li><li><a href="06-screen-design.html">화면 설계서</a></li></ul><p class="nav-title">화면 시안</p><ul><li><a href="prototype/screens.html" target="_blank" rel="noopener">시안 열기</a></li></ul></nav>
+<main>
+<article class="doc book doc-10-frontend-auth"><p class="kind">교재</p><h1>10. API 요청과 로그인 상태</h1><div class="added summary"><p class="added-tag">덧붙인 요약 · 기준은 아래 본문</p><ul>
+<li>액세스 토큰은 메모리에만 둔다. 새로고침하면 쿠키의 리프레시 토큰으로 다시 받는다</li>
+<li>시간에 맞춰 스스로 갱신하는 기능은 없다. <strong>요청을 보낼 때</strong> 만료를 확인한다</li>
+<li>갱신은 한 번에 하나만 하고, 다른 요청은 그 결과를 기다린다</li>
+<li>로그인 만료의 처리는 응답 인터셉터 한 곳에 있다</li>
+</ul>
+</div><p>백엔드의 규칙(6, 7장)에 맞춰 화면이 로그인 상태를 어떻게 유지하는지 본다. 규칙의 기준은 <a href="06-screen-design.html">화면 설계서</a>의 &quot;3. 공통 화면 규칙&quot;이다.</p>
+<section class="part"><h2 id="1강-인증-스토어">1강. 인증 스토어</h2><div class="box goal" id="학습-목표"><p class="box-title">학습 목표</p><ul>
+<li>Pinia setup 스토어의 상태와 동작을 설명할 수 있다</li>
+<li>액세스 토큰을 메모리에만 두는 이유를 설명할 수 있다</li>
+</ul>
+</div><h3 id="1-1-상태">1-1. 상태</h3><div class="code"><div class="code-head"><span class="code-file"><span class="code-file-label">파일:</span> src/stores/auth/useAuthStore.js</span><button type="button" class="copy">복사</button></div><pre><code class="hljs">  <span class="hljs-keyword">const</span> isLoggedIn = <span class="hljs-title function_">ref</span>(<span class="hljs-literal">false</span>);
+  <span class="hljs-keyword">const</span> accessToken = <span class="hljs-title function_">ref</span>(<span class="hljs-string">&#x27;&#x27;</span>);
+  <span class="hljs-keyword">const</span> userInfo = <span class="hljs-title function_">ref</span>(<span class="hljs-literal">null</span>);
+  <span class="hljs-comment">// 화면을 연 뒤 갱신을 시도한 적이 있는지 여부. 한 번 true가 되면 화면을 새로 열 때까지 유지</span>
+  <span class="hljs-keyword">const</span> isReissued = <span class="hljs-title function_">ref</span>(<span class="hljs-literal">false</span>);</code></pre></div><ul>
+<li>setup 스토어에서 <code>ref</code>는 상태, 함수는 동작이다.</li>
+<li>토큰은 <strong><code>localStorage</code>에 저장하지 않는다.</strong> 저장한 값은 같은 페이지의 모든 스크립트가 읽을 수 있다. 메모리에만 두므로 <strong>새로고침하면 사라진다.</strong> 그래서 화면을 새로 열 때 쿠키의 리프레시 토큰으로 갱신한다.</li>
+</ul>
+<h3 id="1-2-로그인">1-2. 로그인</h3><div class="code"><div class="code-head"><span class="code-file"><span class="code-file-label">파일:</span> src/stores/auth/useAuthStore.js</span><button type="button" class="copy">복사</button></div><pre><code class="hljs">  <span class="hljs-keyword">const</span> <span class="hljs-title function_">login</span> = <span class="hljs-keyword">async</span> (<span class="hljs-params">loginForm</span>) =&gt; {
+    <span class="hljs-keyword">const</span> res = <span class="hljs-keyword">await</span> myAxios.<span class="hljs-title function_">post</span>(<span class="hljs-variable constant_">AUTH_API</span>.<span class="hljs-property">LOGIN</span>, loginForm);
+    <span class="hljs-keyword">const</span> data = res.<span class="hljs-property">data</span>.<span class="hljs-property">payload</span>;
+    accessToken.<span class="hljs-property">value</span> = data.<span class="hljs-property">accessToken</span>;
+    userInfo.<span class="hljs-property">value</span> = data.<span class="hljs-property">user</span>;
+    isLoggedIn.<span class="hljs-property">value</span> = <span class="hljs-literal">true</span>;
+  }</code></pre></div><p>실패는 여기서 처리하지 않는다. 예외가 그대로 전달되어 <strong>화면이</strong> 안내를 정한다. 잡아서 다시 던지기만 하는 <code>try/catch</code>는 필요 없다.</p>
+<h3 id="1-3-갱신-한-번에-하나만">1-3. 갱신: 한 번에 하나만</h3><div class="added"><p class="added-tag">이해를 돕는 덧붙임</p><figure class="diagram"><pre class="mermaid">%% flow: 프론트 | 갱신은 한 번에 하나만 | 여러 요청이 동시에 갱신을 불러도 서버에는 갱신 요청을 한 번만 보낸다.
+flowchart TD
+  S([&quot;갱신이 필요함&quot;]) --&gt; A{&quot;진행 중인 갱신 요청이&lt;br/&gt;이미 있는가?&quot;}
+  A --&gt;|예| W([&quot;새로 보내지 않고&lt;br/&gt;진행 중인 요청의 결과를 기다림&quot;])
+  A --&gt;|아니오| R[&quot;서버에 갱신 요청을 보냄&quot;]
+  R --&gt; B{&quot;성공했는가?&quot;}
+  B --&gt;|예| OK[&quot;새 토큰과 회원 정보를 저장&lt;br/&gt;로그인 상태&quot;]
+  B --&gt;|아니오| NO[&quot;로그인 상태를 비움&quot;]
+  OK --&gt; F([&quot;갱신을 시도했다고 기록하고&lt;br/&gt;진행 중 표시를 지움&quot;])
+  NO --&gt; F
+  classDef err fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
+  class NO err</pre></figure></div><div class="code"><div class="code-head"><span class="code-file"><span class="code-file-label">파일:</span> src/stores/auth/useAuthStore.js</span><button type="button" class="copy">복사</button></div><pre><code class="hljs">  <span class="hljs-comment">// 재발급할 때마다 리프레시 토큰이 교체되므로, 진행 중이면 새로 요청하지 않고 같은 결과를 기다림</span>
+  <span class="hljs-keyword">const</span> <span class="hljs-title function_">reissue</span> = (<span class="hljs-params"></span>) =&gt; {
+    <span class="hljs-keyword">if</span>(!reissueRequest) {
+      reissueRequest = <span class="hljs-title function_">requestReissue</span>().<span class="hljs-title function_">finally</span>(<span class="hljs-function">() =&gt;</span> {
+        reissueRequest = <span class="hljs-literal">null</span>;
+      });
+    }
+    <span class="hljs-keyword">return</span> reissueRequest;
+  }</code></pre></div><p>리프레시 토큰은 <strong>한 번만 쓸 수 있다.</strong> 여러 요청이 동시에 갱신을 부르면 첫 요청만 성공하고 나머지는 <code>E04</code>가 된다. 그래서 진행 중인 갱신의 <strong><code>Promise</code>를 함께 기다린다.</strong></p>
+<ul>
+<li><code>reissueRequest</code>는 화면에 보여 줄 값이 아니므로 <code>ref</code>로 만들지 않는다.</li>
+<li><code>requestReissue</code>는 실패해도 예외를 던지지 않는다. 로그인하지 않은 상태로 만들 뿐이다.</li>
+<li>이 방법은 <strong>한 브라우저 탭 안</strong>의 규칙이다.</li>
+</ul>
+<h3 id="1-4-로그아웃">1-4. 로그아웃</h3><div class="code"><div class="code-head"><span class="code-file"><span class="code-file-label">파일:</span> src/stores/auth/useAuthStore.js</span><button type="button" class="copy">복사</button></div><pre><code class="hljs">  <span class="hljs-keyword">const</span> <span class="hljs-title function_">logout</span> = <span class="hljs-keyword">async</span> (<span class="hljs-params"></span>) =&gt; {
+    <span class="hljs-keyword">try</span> {
+      <span class="hljs-keyword">await</span> myAxios.<span class="hljs-title function_">post</span>(<span class="hljs-variable constant_">AUTH_API</span>.<span class="hljs-property">LOGOUT</span>);
+    } <span class="hljs-keyword">catch</span>(error) {
+      <span class="hljs-comment">// 요청이 실패해도 로그아웃 처리를 이어 감</span>
+    } <span class="hljs-keyword">finally</span> {
+      <span class="hljs-title function_">clearAuthStore</span>();
+    }
+  }</code></pre></div><p>사용자가 로그아웃을 눌렀으면 <strong>요청의 성공과 관계없이</strong> 화면은 로그인하지 않은 상태가 된다. 여기의 <code>catch</code>는 예외를 의도적으로 멈추는 것이라 필요하다.</p>
+<div class="box recap" id="1강-정리"><p class="box-title">1강 정리</p><ul>
+<li>토큰은 메모리에, 갱신은 한 번에 하나만 한다</li>
+</ul>
+</div></section>
+<section class="part"><h2 id="2강-요청-인터셉터">2강. 요청 인터셉터</h2><div class="box goal" id="학습-목표-2"><p class="box-title">학습 목표</p><ul>
+<li>모든 요청의 공통 처리를 한곳에 둘 수 있다</li>
+</ul>
+</div><h3 id="2-1-axios-인스턴스">2-1. axios 인스턴스</h3><div class="code"><div class="code-head"><span class="code-file"><span class="code-file-label">파일:</span> src/api/myAxios.js</span><button type="button" class="copy">복사</button></div><pre><code class="hljs"><span class="hljs-keyword">const</span> myAxios = axios.<span class="hljs-title function_">create</span>({
+  <span class="hljs-comment">// Axios 호출 시, url 가장 앞에 자동으로 연결해서 동작</span>
+  <span class="hljs-attr">baseURL</span>: <span class="hljs-keyword">import</span>.<span class="hljs-property">meta</span>.<span class="hljs-property">env</span>.<span class="hljs-property">VITE_API_BASE_URL</span>,</code></pre></div><p><code>withCredentials: true</code>도 설정한다. 출처가 다른 API 서버와 <strong>쿠키를 주고받으려면</strong> 필요하다. 서버의 <code>allowCredentials</code>와 짝이다.</p>
+<h3 id="2-2-요청을-보내기-전">2-2. 요청을 보내기 전</h3><div class="added"><p class="added-tag">이해를 돕는 덧붙임</p><figure class="diagram"><pre class="mermaid">%% flow: 프론트 | 요청을 보내기 전의 갱신 확인 | 만료됐거나 5분 이하로 남았으면 먼저 갱신하고, 실패하면 요청을 보내지 않는다.
+flowchart TD
+  A[&quot;요청을 보내려 함&lt;br/&gt;(갱신 요청은 제외)&quot;] --&gt; B{&quot;로그인 상태이고&lt;br/&gt;만료됐거나 5분 이하?&quot;}
+  B --&gt;|아니오| S[&quot;요청 보내기&quot;]
+  B --&gt;|예| R[&quot;갱신&quot;]
+  R --&gt;|성공| S
+  R --&gt;|실패| X[&quot;원래 요청을 보내지 않음&lt;br/&gt;로그인 화면과 안내&quot;]</pre></figure><p>로그아웃 요청의 갱신이 실패한 경우는 로그인 화면으로 보내지 않는다(2-3).</p>
+</div><div class="code"><div class="code-head"><span class="code-file"><span class="code-file-label">파일:</span> src/api/myAxios.js</span><button type="button" class="copy">복사</button></div><pre><code class="hljs">  <span class="hljs-keyword">if</span>(config.<span class="hljs-property">url</span> !== <span class="hljs-variable constant_">AUTH_API</span>.<span class="hljs-property">REISSUE_TOKEN</span> &amp;&amp; authStore.<span class="hljs-property">isLoggedIn</span>) {
+    <span class="hljs-comment">// 엑세스 토큰 만료 확인</span>
+    <span class="hljs-keyword">const</span> claims = <span class="hljs-title function_">jwtDecode</span>(authStore.<span class="hljs-property">accessToken</span>);
+    <span class="hljs-keyword">const</span> now = <span class="hljs-title function_">dayjs</span>().<span class="hljs-title function_">unix</span>();
+    <span class="hljs-keyword">const</span> expTime = dayjs.<span class="hljs-title function_">unix</span>(claims.<span class="hljs-property">exp</span>).<span class="hljs-title function_">add</span>(-<span class="hljs-number">5</span>, <span class="hljs-string">&#x27;minute&#x27;</span>).<span class="hljs-title function_">unix</span>();
+
+    <span class="hljs-keyword">if</span>(now &gt;= expTime) {
+      <span class="hljs-keyword">await</span> authStore.<span class="hljs-title function_">reissue</span>();</code></pre></div><ul>
+<li>액세스 토큰의 <code>exp</code>를 읽어 <strong>만료됐거나 5분 이하로 남았으면 먼저 갱신</strong>한 뒤 요청한다(<a class="ref" href="01-business-policy.html#POL-AUTH-05" title="로그인 유지와 로그아웃"><code>POL-AUTH-05</code></a>).</li>
+<li><strong>시간에 맞춰 스스로 갱신하는 기능은 없다.</strong> 요청을 보낼 때만 확인한다.</li>
+<li><code>jwtDecode</code>는 내용을 읽기만 한다. <strong>서명 검증이 아니다.</strong> 검증은 서버가 한다.</li>
+<li>갱신 요청 자체는 제외한다. 제외하지 않으면 갱신하려고 갱신을 부른다.</li>
+</ul>
+<h3 id="2-3-갱신에-실패하면">2-3. 갱신에 실패하면</h3><div class="code"><div class="code-head"><span class="code-file"><span class="code-file-label">파일:</span> src/api/myAxios.js</span><button type="button" class="copy">복사</button></div><pre><code class="hljs">      <span class="hljs-comment">// 갱신에 실패하면 원래 요청을 보내지 않는다</span>
+      <span class="hljs-keyword">if</span>(!authStore.<span class="hljs-property">isLoggedIn</span>) {
+        <span class="hljs-comment">// 로그아웃은 로그인 화면으로 보내지 않고 로그아웃 처리를 이어 감</span>
+        <span class="hljs-keyword">if</span>(config.<span class="hljs-property">url</span> !== <span class="hljs-variable constant_">AUTH_API</span>.<span class="hljs-property">LOGOUT</span>) {
+          <span class="hljs-title function_">moveToLogin</span>();
+        }
+        <span class="hljs-keyword">const</span> error = <span class="hljs-keyword">new</span> <span class="hljs-title class_">Error</span>(<span class="hljs-string">&#x27;토큰 갱신 실패&#x27;</span>);
+        <span class="hljs-comment">// 이동과 안내를 처리했으므로 화면은 따로 처리하지 않음</span>
+        error.<span class="hljs-property">isLoginRequired</span> = <span class="hljs-literal">true</span>;
+        <span class="hljs-keyword">return</span> <span class="hljs-title class_">Promise</span>.<span class="hljs-title function_">reject</span>(error);
+      }</code></pre></div><p>인터셉터에서 <code>Promise.reject</code>를 돌려주면 <strong>요청이 나가지 않는다.</strong> <code>isLoginRequired</code> 표시를 본 화면은 아무 처리도 하지 않는다.</p>
+</section>
+<section class="part"><h2 id="3강-응답-인터셉터">3강. 응답 인터셉터</h2><div class="added"><p class="added-tag">이해를 돕는 덧붙임</p><figure class="diagram"><pre class="mermaid">%% flow: 프론트 | 응답 인터셉터 | 오류 응답이 E02, E04이면 로그인이 끝난 것으로 보고 로그인 화면으로 보낸다.
+flowchart TD
+  S([&quot;서버에서 오류 응답을 받음&quot;]) --&gt; A{&quot;오류 코드가&lt;br/&gt;E02 또는 E04인가?&quot;}
+  A --&gt;|아니오| P([&quot;그대로 요청한 곳으로 넘김&lt;br/&gt;화면의 catch가 처리&quot;])
+  A --&gt;|예| B{&quot;로그인, 갱신, 로그아웃&lt;br/&gt;요청인가?&quot;}
+  B --&gt;|예| P
+  B --&gt;|아니오| C[&quot;로그인 상태를 비우고&lt;br/&gt;로그인 화면으로 이동&quot;]
+  C --&gt; D([&quot;'이미 처리함' 표시를 붙여&lt;br/&gt;요청한 곳으로 넘김&quot;])</pre></figure></div><div class="box goal" id="학습-목표-3"><p class="box-title">학습 목표</p><ul>
+<li>로그인 만료를 한곳에서 처리할 수 있다</li>
+</ul>
+</div><div class="code"><div class="code-head"><span class="code-file"><span class="code-file-label">파일:</span> src/api/myAxios.js</span><button type="button" class="copy">복사</button></div><pre><code class="hljs">    <span class="hljs-comment">// 로그인, 갱신, 로그아웃의 실패는 요청한 곳에서 처리</span>
+    <span class="hljs-keyword">if</span>(<span class="hljs-variable constant_">LOGIN_REQUIRED_CODES</span>.<span class="hljs-title function_">includes</span>(code) &amp;&amp; ![<span class="hljs-variable constant_">AUTH_API</span>.<span class="hljs-property">LOGIN</span>, <span class="hljs-variable constant_">AUTH_API</span>.<span class="hljs-property">REISSUE_TOKEN</span>, <span class="hljs-variable constant_">AUTH_API</span>.<span class="hljs-property">LOGOUT</span>].<span class="hljs-title function_">includes</span>(url)) {
+      <span class="hljs-title function_">useAuthStore</span>().<span class="hljs-title function_">clearAuthStore</span>();
+      <span class="hljs-title function_">moveToLogin</span>();
+      error.<span class="hljs-property">isLoginRequired</span> = <span class="hljs-literal">true</span>;
+    }
+
+    <span class="hljs-keyword">return</span> <span class="hljs-title class_">Promise</span>.<span class="hljs-title function_">reject</span>(error);</code></pre></div><ul>
+<li>어느 화면의 요청이든 <code>E02</code>, <code>E04</code>를 받으면 <strong>로그인 상태를 비우고 로그인 화면으로</strong> 보낸다.</li>
+<li>로그인, 갱신, 로그아웃은 실패의 뜻이 달라 제외한다.</li>
+<li>여기서 끝내지 않고 <code>reject</code>한다. 요청한 쪽의 <code>finally</code>(버튼 다시 켜기 등)가 실행돼야 한다.</li>
+</ul>
+<h3 id="안내-전달">안내 전달</h3><div class="code"><div class="code-head"><span class="code-file"><span class="code-file-label">파일:</span> src/api/myAxios.js</span><button type="button" class="copy">복사</button></div><pre><code class="hljs"><span class="hljs-keyword">const</span> <span class="hljs-title function_">moveToLogin</span> = (<span class="hljs-params"></span>) =&gt; {
+  router.<span class="hljs-title function_">replace</span>({ <span class="hljs-attr">path</span>: <span class="hljs-string">&#x27;/login&#x27;</span>, <span class="hljs-attr">state</span>: { <span class="hljs-attr">notice</span>: <span class="hljs-string">&#x27;need-login&#x27;</span> } });
+}</code></pre></div><ul>
+<li><code>state</code>: 주소에 드러내지 않고 다음 화면에 값을 전달한다. 로그인 화면이 <code>history.state?.notice</code>로 읽어 &quot;로그인이 필요합니다.&quot;를 보여 준다.</li>
+<li><code>replace</code>: 지금 주소를 방문 기록에 남기지 않고 바꾼다. 뒤로 가기로 실패한 화면에 돌아가지 않는다.</li>
+</ul>
+</section>
+<section class="part"><h2 id="4강-라우터-가드">4강. 라우터 가드</h2><div class="added"><p class="added-tag">이해를 돕는 덧붙임</p><figure class="diagram"><pre class="mermaid">%% flow: 프론트 | 화면을 열기 전의 확인 (라우터 가드) | 주소가 바뀔 때마다 로그인 상태와 화면의 접근 조건을 확인한다.
+flowchart TD
+  S([&quot;주소가 바뀜&quot;]) --&gt; A{&quot;로그인 상태가 아니고&lt;br/&gt;갱신을 시도한 적이 없는가?&quot;}
+  A --&gt;|예| R[&quot;토큰 갱신 시도&lt;br/&gt;(실패해도 오류를 던지지 않음)&quot;]
+  R --&gt; B{&quot;로그인이 필요한 화면인데&lt;br/&gt;로그인하지 않았는가?&quot;}
+  A --&gt;|아니오| B
+  B --&gt;|예| L([&quot;로그인 화면으로 이동&lt;br/&gt;'로그인이 필요합니다' 안내&quot;])
+  B --&gt;|아니오| C{&quot;비로그인 전용 화면인데&lt;br/&gt;로그인 중인가?&quot;}
+  C --&gt;|예| M([&quot;메인으로 이동&quot;])
+  C --&gt;|아니오| O([&quot;화면 열기&quot;])</pre></figure></div><div class="box goal" id="학습-목표-4"><p class="box-title">학습 목표</p><ul>
+<li>화면을 열기 전에 로그인 상태를 확인할 수 있다</li>
+</ul>
+</div><div class="code"><div class="code-head"><span class="code-file"><span class="code-file-label">파일:</span> src/router/router.js</span><button type="button" class="copy">복사</button></div><pre><code class="hljs">  <span class="hljs-comment">// accessToken(인증)이 없을때 &amp;&amp; 리이슈 첫시도시 토큰 재발급 시도</span>
+  <span class="hljs-keyword">if</span>(!authStore.<span class="hljs-property">isLoggedIn</span> &amp;&amp; !authStore.<span class="hljs-property">isReissued</span>) {
+    <span class="hljs-comment">// 갱신에 실패해도 오류를 던지지 않고 로그인하지 않은 상태로 남음</span>
+    <span class="hljs-keyword">await</span> authStore.<span class="hljs-title function_">reissue</span>();
+  }
+
+  <span class="hljs-comment">// 인증이 필요한 페이지인데, 로그인이 안된 경우 로그인페이지로 이동</span>
+  <span class="hljs-keyword">if</span>(to.<span class="hljs-property">meta</span>.<span class="hljs-property">requiresAuth</span> &amp;&amp; !authStore.<span class="hljs-property">isLoggedIn</span>) {
+    <span class="hljs-keyword">return</span> <span class="hljs-title function_">next</span>({ <span class="hljs-attr">path</span>: <span class="hljs-string">&#x27;/login&#x27;</span>, <span class="hljs-attr">state</span>: { <span class="hljs-attr">notice</span>: <span class="hljs-string">&#x27;need-login&#x27;</span> } });
+  }
+
+  <span class="hljs-comment">// 게스트만 접근 가능한 페이지인데, 로그인 중인 경우 메인페이지로 이동</span>
+  <span class="hljs-keyword">if</span>(to.<span class="hljs-property">meta</span>.<span class="hljs-property">isGuestOnly</span> &amp;&amp; authStore.<span class="hljs-property">isLoggedIn</span>) {
+    <span class="hljs-keyword">return</span> <span class="hljs-title function_">next</span>(<span class="hljs-string">&#x27;/&#x27;</span>);
+  }
+
+  <span class="hljs-comment">// 나머지는 통과</span>
+  <span class="hljs-title function_">next</span>();</code></pre></div><ul>
+<li><strong>새로고침 뒤에도 로그인이 이어지는 이유</strong>가 첫 번째 조건이다. 메모리는 비었지만 쿠키는 남아 있다.</li>
+<li><code>await</code>로 <strong>갱신이 끝난 뒤에</strong> 접근 권한을 판단한다. 기다리지 않으면 로그인한 사용자도 로그인 화면으로 간다.</li>
+<li><code>isReissued</code>가 있어 로그인하지 않은 사용자의 화면 이동마다 갱신을 반복하지 않는다.</li>
+</ul>
+<aside class="callout note"><p>라우터 가드는 화면의 편의다. 누구나 브라우저의 코드를 바꿀 수 있으므로 <strong>데이터를 지키는 것은 서버의 인가</strong>다.</p>
+</aside></section>
+<section class="part"><h2 id="전체-흐름">전체 흐름</h2><div class="code"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy">복사</button></div><pre><code class="hljs">화면을 새로 연다
+  → 라우터 가드: 갱신 시도 → 성공하면 로그인 상태
+  → 접근 권한 판단 → 화면 표시
+
+요청을 보낸다
+  → 요청 인터셉터: 만료 임박? → 갱신 → (실패하면 요청하지 않고 로그인 화면)
+  → Authorization 헤더 추가 → 서버
+  → 응답 인터셉터: E02/E04? → 상태를 비우고 로그인 화면
+  → 화면: 나머지 오류를 처리 (11장)</code></pre></div></section>
+<section class="part"><h2 id="확인하기">확인하기</h2><p>개발자 도구의 Network 탭을 켜고 확인한다.</p>
+<ol class="checklist" start="1"><li><input type="checkbox" data-check="10-frontend-auth:1" aria-label="확인함"><div>로그인하지 않은 상태로 <code>/posts</code>를 새로 연다. <code>reissue-token</code>이 한 번 실패한다. 목록은 보인다. 다른 화면으로 이동해도 갱신을 다시 부르지 않는다.</div></li><li><input type="checkbox" data-check="10-frontend-auth:2" aria-label="확인함"><div>로그인한 뒤 새로고침한다. <code>reissue-token</code> 요청에 쿠키가 담기고, 성공한 다음에 화면의 요청이 나간다.</div></li><li><input type="checkbox" data-check="10-frontend-auth:3" aria-label="확인함"><div>상세 화면의 요청에서 <code>Authorization</code> 헤더를 확인한다. <code>reissue-token</code>이 아닌 요청에는 쿠키가 담기지 않는다.</div></li><li><input type="checkbox" data-check="10-frontend-auth:4" aria-label="확인함"><div>같은 계정으로 다른 브라우저에서 로그인한다. 원래 브라우저를 새로고침하면 로그인이 풀린다. 이유를 6장의 내용으로 설명한다.</div></li><li><input type="checkbox" data-check="10-frontend-auth:5" aria-label="확인함"><div>로그인하지 않고 주소창에 <code>/posts/3</code>을 입력한다. 로그인 화면과 안내가 보이는지 확인한다.</div></li></ol></section>
+<section class="part"><h2 id="이-챕터에서-본-것">이 챕터에서 본 것</h2><div class="table-wrap"><table><thead><tr><th>항목</th><th>위치</th></tr></thead><tbody><tr><td>로그인 상태와 동작</td><td><code>src/stores/auth/useAuthStore.js</code></td></tr><tr><td>요청·응답의 공통 처리</td><td><code>src/api/myAxios.js</code></td></tr><tr><td>접근 권한</td><td><code>src/router/router.js</code></td></tr></tbody></table></div><p>다음: <a href="textbook-11-frontend-screens.html">화면</a></p>
+</section></article><nav class="pager"><a class="prev" href="textbook-09-frontend-structure.html"><span>이전</span>9. 클라이언트 구조</a><a class="next" href="textbook-11-frontend-screens.html"><span>다음</span>11. 화면</a></nav>
+</main>
+<nav class="toc" aria-label="이 문서의 목차"><p class="nav-title">이 문서의 목차</p><ul><li class="d2"><a href="#1강-인증-스토어">1강. 인증 스토어</a></li><li class="d3"><a href="#1-1-상태">1-1. 상태</a></li><li class="d3"><a href="#1-2-로그인">1-2. 로그인</a></li><li class="d3"><a href="#1-3-갱신-한-번에-하나만">1-3. 갱신: 한 번에 하나만</a></li><li class="d3"><a href="#1-4-로그아웃">1-4. 로그아웃</a></li><li class="d2"><a href="#2강-요청-인터셉터">2강. 요청 인터셉터</a></li><li class="d3"><a href="#2-1-axios-인스턴스">2-1. axios 인스턴스</a></li><li class="d3"><a href="#2-2-요청을-보내기-전">2-2. 요청을 보내기 전</a></li><li class="d3"><a href="#2-3-갱신에-실패하면">2-3. 갱신에 실패하면</a></li><li class="d2"><a href="#3강-응답-인터셉터">3강. 응답 인터셉터</a></li><li class="d3"><a href="#안내-전달">안내 전달</a></li><li class="d2"><a href="#4강-라우터-가드">4강. 라우터 가드</a></li><li class="d2"><a href="#전체-흐름">전체 흐름</a></li><li class="d2"><a href="#확인하기">확인하기</a></li><li class="d2"><a href="#이-챕터에서-본-것">이 챕터에서 본 것</a></li></ul></nav>
+</div>
+<script src="assets/mermaid.min.js"></script>
+<script src="assets/search-index.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

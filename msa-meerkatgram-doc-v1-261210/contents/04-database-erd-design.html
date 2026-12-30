@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ERD 설계서 · meerkatgram 교육 문서</title>
+<link rel="stylesheet" href="assets/highlight.css">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-base="">
+<header class="top">
+  <button type="button" class="menu" aria-controls="side" aria-expanded="false">목록</button>
+  <a class="brand" href="../index.html">meerkatgram <span>교육 문서</span></a>
+  <div class="search"><input type="search" id="q" placeholder="문서 검색 (예: 갱신, E21, POL-AUTH-05)" autocomplete="off"><div id="results" hidden></div></div>
+</header>
+<div class="layout">
+<nav class="side" id="side"><ul><li><a href="../index.html">시작 페이지</a></li></ul><p class="nav-title">교재</p><ul><li><a href="textbook-00-orientation.html">0. 오리엔테이션</a></li><li><a href="textbook-01-setup.html">1. 환경 준비와 실행</a></li><li><a href="textbook-02-backend-structure.html">2. 백엔드 구조와 공통 처리</a></li><li><a href="textbook-03-database-mybatis.html">3. 데이터베이스와 MyBatis</a></li><li><a href="textbook-04-image-upload.html">4. 이미지 올리기</a></li><li><a href="textbook-05-signup.html">5. 회원가입</a></li><li><a href="textbook-06-login-token.html">6. 로그인과 토큰</a></li><li><a href="textbook-07-authorization.html">7. 인가</a></li><li><a href="textbook-08-post-comment-like.html">8. 게시글, 댓글, 좋아요</a></li><li><a href="textbook-09-frontend-structure.html">9. 클라이언트 구조</a></li><li><a href="textbook-10-frontend-auth.html">10. API 요청과 로그인 상태</a></li><li><a href="textbook-11-frontend-screens.html">11. 화면</a></li></ul><p class="nav-title">플로우차트</p><ul><li><a href="flowcharts.html">플로우차트 모음</a></li></ul><p class="nav-title">설계 문서</p><ul><li><a href="01-business-policy.html">정책서</a></li><li><a href="02-requirements-specification.html">요구사항 명세서</a></li><li><a href="03-architecture-design.html">아키텍처 설계서</a></li><li><a href="04-database-erd-design.html" class="current" aria-current="page">ERD 설계서</a></li><li><a href="05-api-design.html">API 설계서</a></li><li><a href="06-screen-design.html">화면 설계서</a></li></ul><p class="nav-title">화면 시안</p><ul><li><a href="prototype/screens.html" target="_blank" rel="noopener">시안 열기</a></li></ul></nav>
+<main>
+<article class="doc design doc-erd"><p class="kind">설계 문서</p><h1>meerkatgram ERD 설계서</h1><div class="added summary"><p class="added-tag">덧붙인 요약 · 기준은 아래 본문</p><ul>
+<li><strong>데이터를 어떻게 저장하는지</strong>를 정한 문서다</li>
+<li>테이블은 <code>users</code>, <code>posts</code>, <code>comments</code>, <code>likes</code> 4개다</li>
+<li>삭제는 행을 지우지 않고 <code>deleted_at</code>을 채운다</li>
+<li>좋아요는 회원과 게시글마다 한 행이고, 취소하면 <code>is_liked</code>를 바꾼다</li>
+<li>좋아요 수는 저장하지 않고 조회할 때 센다</li>
+</ul>
+</div><section class="part"><h2 id="3-공통-규칙">3. 공통 규칙</h2><ul>
+<li>이름 규칙: 테이블은 소문자 복수형, 컬럼은 소문자와 <code>_</code>로 짓는다. 기본키는 <code>id</code>, 다른 테이블을 참조하는 컬럼은 <code>&lt;대상의 단수형&gt;_id</code>다. 유일 제약은 <code>uk_</code>, 외래키는 <code>fk_</code>, 인덱스는 <code>idx_</code>로 시작한다.</li>
+<li>공통 컬럼: 모든 테이블은 <code>id</code>(기본키, 자동 증가), <code>created_at</code>(생성 일시), <code>updated_at</code>(수정 일시), <code>deleted_at</code>(삭제 표시 일시)을 갖는다.</li>
+<li>삭제 방식: 행을 지우지 않고 <code>deleted_at</code>에 일시를 채운다. 게시글, 댓글, 좋아요의 삭제는 <a class="ref" href="01-business-policy.html#POL-COM-01" title="삭제와 보관"><code>POL-COM-01</code></a>을 따른다. 회원 테이블의 <code>deleted_at</code>은 이 설계의 공통 컬럼이다. <code>deleted_at</code>이 비어 있는 행이 삭제하지 않은 데이터다.</li>
+<li>일시: 타입은 <code>DATETIME</code>이다. 초 단위까지만 저장하고 초 아래 자리는 두지 않는다. 컬럼에는 기본값이나 자동 갱신 설정이 없어 저장하거나 바꾸는 쪽이 값을 지정한다. 애플리케이션은 생성, 수정, 삭제 일시에 데이터베이스의 현재 시각을 지정한다. 데이터베이스에서 직접 값을 바꾸면(예: <a class="ref" href="01-business-policy.html#POL-AUTH-03" title="SUPER 권한 부여"><code>POL-AUTH-03</code></a>의 권한 지정) <code>updated_at</code>은 저절로 바뀌지 않는다. 행을 만들 때 <code>created_at</code>과 <code>updated_at</code>을 채우고, 행의 내용을 바꾸면 <code>updated_at</code>을 갱신한다. 삭제 표시를 할 때는 <code>deleted_at</code>만 채운다.</li>
+<li>시간대: MySQL 서버의 시간대를 <code>Asia/Seoul</code>로 설정한다. 접속에서 따로 지정하지 않으면 서버 설정을 따른다.</li>
+<li>문자 집합과 비교: 문자 집합은 <code>utf8mb4</code>, 콜레이션은 <code>utf8mb4_0900_ai_ci</code>(대소문자와 악센트를 구분하지 않음)다. 대소문자를 구분해 비교해야 하는 컬럼(닉네임, 리프레시 토큰)은 <code>utf8mb4_bin</code>을 쓴다.</li>
+<li>길이와 입력 제한: 컬럼의 길이는 저장 형태다. 입력할 수 있는 값의 제한은 요구사항명세서의 데이터 항목 정의와 정책서를 따른다.</li>
+<li>참과 거짓: <code>BOOLEAN</code>으로 정의한다. MySQL에서는 <code>TINYINT(1)</code>로 저장된다.</li>
+</ul>
+</section>
+<section class="part"><h2 id="4-erd">4. ERD</h2><figure class="diagram"><pre class="mermaid">erDiagram
+  direction LR
+  users ||--o{ posts : &quot;작성&quot;
+  users ||--o{ comments : &quot;작성&quot;
+  users ||--o{ likes : &quot;누름&quot;
+  posts ||--o{ comments : &quot;달림&quot;
+  posts ||--o{ likes : &quot;받음&quot;
+
+  users {
+    BIGINT id PK
+    VARCHAR(100) email UK
+    VARCHAR(255) password
+    VARCHAR(20) nickname UK
+    VARCHAR(10) provider
+    VARCHAR(10) role
+    VARCHAR(255) profile
+    VARCHAR(500) refresh_token
+    BOOLEAN is_withdraw
+    DATETIME withdrawn_at
+    DATETIME created_at
+    DATETIME updated_at
+    DATETIME deleted_at
+  }
+
+  posts {
+    BIGINT id PK
+    BIGINT user_id FK
+    VARCHAR(200) content
+    VARCHAR(200) image
+    DATETIME created_at
+    DATETIME updated_at
+    DATETIME deleted_at
+  }
+
+  comments {
+    BIGINT id PK
+    BIGINT post_id FK
+    BIGINT user_id FK
+    VARCHAR(100) content
+    DATETIME created_at
+    DATETIME updated_at
+    DATETIME deleted_at
+  }
+
+  likes {
+    BIGINT id PK
+    BIGINT post_id FK, UK
+    BIGINT user_id FK, UK
+    BOOLEAN is_liked
+    DATETIME created_at
+    DATETIME updated_at
+    DATETIME deleted_at
+  }
+
+  classDef userEntity fill:#fde9c8,stroke:#c98a1b,stroke-width:2px,color:#1f2937
+  classDef postEntity fill:#d6e6fb,stroke:#3b7dd8,stroke-width:2px,color:#1f2937
+  classDef commentEntity fill:#d9f2d9,stroke:#3f9e4d,stroke-width:2px,color:#1f2937
+  classDef likeEntity fill:#e4e1fa,stroke:#6b5fc7,stroke-width:2px,color:#1f2937
+  class users userEntity
+  class posts postEntity
+  class comments commentEntity
+  class likes likeEntity</pre></figure></section>
+<section class="part"><h2 id="5-테이블-목록">5. 테이블 목록</h2><div class="table-wrap"><table><thead><tr><th>영역명(영역 약어)</th><th>테이블</th><th>설명</th></tr></thead><tbody><tr><td>회원(USER)</td><td>users</td><td>계정 정보와 로그인 유지 정보</td></tr><tr><td>게시글(POST)</td><td>posts</td><td>게시글의 글과 이미지 주소</td></tr><tr><td>댓글(COMMENT)</td><td>comments</td><td>게시글에 작성한 댓글</td></tr><tr><td>좋아요(LIKE)</td><td>likes</td><td>회원이 게시글에 누른 좋아요와 그 상태</td></tr></tbody></table></div><p>요구사항명세서의 데이터 항목 가운데 다음은 저장하지 않는다.</p>
+<ul>
+<li>비밀번호 확인, 페이지: 요청할 때만 사용한다.</li>
+<li>액세스 토큰: 발급해 전달하며 데이터베이스에 저장하지 않는다.</li>
+<li>프로필 이미지 파일, 게시글 이미지 파일: 객체 저장소에 보관한다. 데이터베이스에는 가입하거나 게시글을 등록할 때 사용한 이미지의 주소만 저장한다.</li>
+<li>좋아요 수, 다음 페이지 여부: 조회할 때 계산한다.</li>
+</ul>
+</section>
+<section class="part"><h2 id="6-관계">6. 관계</h2><div class="table-wrap"><table><thead><tr><th>테이블</th><th>참조 대상</th><th>관계</th><th>참조 대상이 삭제될 때</th></tr></thead><tbody><tr><td>posts.user_id</td><td>users.id</td><td>1:N</td><td>삭제 막음</td></tr><tr><td>comments.user_id</td><td>users.id</td><td>1:N</td><td>삭제 막음</td></tr><tr><td>comments.post_id</td><td>posts.id</td><td>1:N</td><td>삭제 막음</td></tr><tr><td>likes.user_id</td><td>users.id</td><td>1:N</td><td>삭제 막음</td></tr><tr><td>likes.post_id</td><td>posts.id</td><td>1:N</td><td>삭제 막음</td></tr></tbody></table></div><p>&quot;삭제 막음&quot;은 행을 실제로 지우려 할 때의 동작이다. 서비스의 삭제는 <code>deleted_at</code>을 채우므로 이 제약에 걸리지 않는다.</p>
+</section>
+<section class="part"><h2 id="7-테이블-정의">7. 테이블 정의</h2><h3 id="회원-users">회원 (users)</h3><p>계정 하나를 저장한다.</p>
+<div class="table-wrap"><table><thead><tr><th>컬럼</th><th>타입</th><th>제약</th><th>데이터 항목</th><th>설명</th></tr></thead><tbody><tr><td>id</td><td>BIGINT</td><td>PK, NOT NULL, AUTO_INCREMENT</td><td>-</td><td>회원 번호</td></tr><tr><td>email</td><td>VARCHAR(100)</td><td>NOT NULL, UNIQUE</td><td>이메일</td><td>로그인 ID. 대소문자를 구분하지 않고 비교한다</td></tr><tr><td>password</td><td>VARCHAR(255)</td><td>NOT NULL</td><td>비밀번호</td><td>원문이 아니라 BCrypt 해시를 저장한다(<a class="ref" href="01-business-policy.html#POL-USER-02" title="비밀번호 규칙"><code>POL-USER-02</code></a>)</td></tr><tr><td>nickname</td><td>VARCHAR(20)</td><td>NOT NULL, UNIQUE, 콜레이션 <code>utf8mb4_bin</code></td><td>닉네임</td><td>대소문자를 구분해 비교한다</td></tr><tr><td>provider</td><td>VARCHAR(10)</td><td>NOT NULL, 기본값 <code>NONE</code></td><td>-</td><td>가입 경로. 다음 버전의 소셜 로그인에서 사용하며, 이번 버전의 계정은 모두 <code>NONE</code>이다</td></tr><tr><td>role</td><td>VARCHAR(10)</td><td>NOT NULL, 기본값 <code>NORMAL</code></td><td>역할</td><td><a class="ref" href="01-business-policy.html#POL-AUTH-01" title="역할과 접근 권한"><code>POL-AUTH-01</code></a>의 역할 이름을 저장한다</td></tr><tr><td>profile</td><td>VARCHAR(255)</td><td>NOT NULL</td><td>프로필 이미지 주소</td><td>-</td></tr><tr><td>refresh_token</td><td>VARCHAR(500)</td><td>NULL, 콜레이션 <code>utf8mb4_bin</code></td><td>리프레시 토큰</td><td>마지막으로 발급해 저장한 리프레시 토큰. 로그인하면 저장하고 갱신하면 바꾸며, 로그아웃하면 그 로그인의 토큰을 비운다(<a class="ref" href="01-business-policy.html#POL-AUTH-06" title="동시 로그인"><code>POL-AUTH-06</code></a>). 만료돼도 자동으로 비우지 않으며, 값이 있어도 만료된 토큰으로는 갱신할 수 없다</td></tr><tr><td>is_withdraw</td><td>BOOLEAN</td><td>NOT NULL, 기본값 FALSE</td><td>-</td><td>탈퇴 상태. 이번 버전에는 탈퇴 기능이 없어 FALSE다</td></tr><tr><td>withdrawn_at</td><td>DATETIME</td><td>NULL</td><td>-</td><td>탈퇴한 일시. 이번 버전에서는 비어 있다</td></tr><tr><td>created_at</td><td>DATETIME</td><td>NOT NULL</td><td>가입 일시</td><td>생성 일시</td></tr><tr><td>updated_at</td><td>DATETIME</td><td>NOT NULL</td><td>-</td><td>수정 일시</td></tr><tr><td>deleted_at</td><td>DATETIME</td><td>NULL</td><td>-</td><td>데이터를 관리하기 위한 삭제 표시. 서비스 기능에서는 채우지 않는다</td></tr></tbody></table></div><ul>
+<li>인덱스: <code>uk_users_email</code>(email, 유일), <code>uk_users_nickname</code>(nickname, 유일)</li>
+</ul>
+<h3 id="게시글-posts">게시글 (posts)</h3><p>게시글 하나를 저장한다.</p>
+<div class="table-wrap"><table><thead><tr><th>컬럼</th><th>타입</th><th>제약</th><th>데이터 항목</th><th>설명</th></tr></thead><tbody><tr><td>id</td><td>BIGINT</td><td>PK, NOT NULL, AUTO_INCREMENT</td><td>게시글 번호</td><td>-</td></tr><tr><td>user_id</td><td>BIGINT</td><td>FK(users.id), NOT NULL</td><td>-</td><td>작성자의 회원 번호</td></tr><tr><td>content</td><td>VARCHAR(200)</td><td>NOT NULL</td><td>게시글 내용</td><td>-</td></tr><tr><td>image</td><td>VARCHAR(200)</td><td>NOT NULL</td><td>게시글 이미지 주소</td><td>-</td></tr><tr><td>created_at</td><td>DATETIME</td><td>NOT NULL</td><td>작성 일시</td><td>생성 일시</td></tr><tr><td>updated_at</td><td>DATETIME</td><td>NOT NULL</td><td>-</td><td>수정 일시. 이번 버전에는 게시글 수정이 없다</td></tr><tr><td>deleted_at</td><td>DATETIME</td><td>NULL</td><td>-</td><td>삭제한 일시</td></tr></tbody></table></div><ul>
+<li>인덱스: <code>idx_posts_created_at_id</code>(created_at, id) — 최신순 목록. <code>user_id</code>의 인덱스는 MySQL이 외래키를 만들 때 자동으로 만든다.</li>
+</ul>
+<h3 id="댓글-comments">댓글 (comments)</h3><p>댓글 하나를 저장한다.</p>
+<div class="table-wrap"><table><thead><tr><th>컬럼</th><th>타입</th><th>제약</th><th>데이터 항목</th><th>설명</th></tr></thead><tbody><tr><td>id</td><td>BIGINT</td><td>PK, NOT NULL, AUTO_INCREMENT</td><td>댓글 번호</td><td>-</td></tr><tr><td>post_id</td><td>BIGINT</td><td>FK(posts.id), NOT NULL</td><td>게시글 번호</td><td>댓글이 달린 게시글</td></tr><tr><td>user_id</td><td>BIGINT</td><td>FK(users.id), NOT NULL</td><td>-</td><td>작성자의 회원 번호</td></tr><tr><td>content</td><td>VARCHAR(100)</td><td>NOT NULL</td><td>댓글 내용</td><td>-</td></tr><tr><td>created_at</td><td>DATETIME</td><td>NOT NULL</td><td>작성 일시</td><td>생성 일시</td></tr><tr><td>updated_at</td><td>DATETIME</td><td>NOT NULL</td><td>-</td><td>수정 일시. 이번 버전에는 댓글 수정이 없다</td></tr><tr><td>deleted_at</td><td>DATETIME</td><td>NULL</td><td>-</td><td>삭제한 일시. 댓글을 삭제할 때 채우고, 게시글을 삭제할 때는 그 게시글의 댓글 가운데 이 값이 비어 있는 행만 채운다. 먼저 삭제한 댓글의 일시는 유지한다</td></tr></tbody></table></div><ul>
+<li>인덱스: <code>idx_comments_post_id_created_at_id</code>(post_id, created_at, id) — 게시글별 작성 순 조회. <code>user_id</code>의 인덱스는 MySQL이 외래키를 만들 때 자동으로 만든다.</li>
+</ul>
+<h3 id="좋아요-likes">좋아요 (likes)</h3><p>한 회원이 한 게시글에 누른 좋아요와 그 상태를 저장한다.</p>
+<div class="table-wrap"><table><thead><tr><th>컬럼</th><th>타입</th><th>제약</th><th>데이터 항목</th><th>설명</th></tr></thead><tbody><tr><td>id</td><td>BIGINT</td><td>PK, NOT NULL, AUTO_INCREMENT</td><td>-</td><td>-</td></tr><tr><td>post_id</td><td>BIGINT</td><td>FK(posts.id), NOT NULL</td><td>게시글 번호</td><td>좋아요를 받은 게시글</td></tr><tr><td>user_id</td><td>BIGINT</td><td>FK(users.id), NOT NULL</td><td>-</td><td>좋아요를 누른 회원</td></tr><tr><td>is_liked</td><td>BOOLEAN</td><td>NOT NULL, 기본값 TRUE</td><td>좋아요 여부</td><td>누름은 TRUE, 취소는 FALSE. 행이 없거나 FALSE면 누르지 않은 상태다</td></tr><tr><td>created_at</td><td>DATETIME</td><td>NOT NULL</td><td>-</td><td>처음 누른 일시</td></tr><tr><td>updated_at</td><td>DATETIME</td><td>NOT NULL</td><td>-</td><td>마지막으로 누르거나 취소한 일시</td></tr><tr><td>deleted_at</td><td>DATETIME</td><td>NULL</td><td>-</td><td>게시글을 삭제할 때 그 게시글의 좋아요 가운데 이 값이 비어 있는 행을 채운다. <code>is_liked</code> 값과 관계없다</td></tr></tbody></table></div><ul>
+<li>인덱스: <code>uk_likes_post_id_user_id</code>(post_id, user_id, 유일). <code>user_id</code>의 인덱스는 MySQL이 외래키를 만들 때 자동으로 만든다.</li>
+<li>비고: 게시글의 좋아요 수는 그 게시글의 행 가운데 <code>is_liked</code>가 TRUE이고 <code>deleted_at</code>이 비어 있는 행의 수다.</li>
+</ul>
+</section>
+<section class="part"><h2 id="8-설계-결정">8. 설계 결정</h2><div class="table-wrap"><table><thead><tr><th>번호</th><th>결정</th><th>이유</th><th>검토한 대안</th><th>상태</th></tr></thead><tbody><tr id="DEC-ERD-01"><td>DEC-ERD-01</td><td>데이터를 지우지 않고 <code>deleted_at</code>으로 삭제를 표시한다</td><td>게시글, 댓글, 좋아요는 삭제하면 숨기고 보관한다는 정책을 따른다(<a class="ref" href="01-business-policy.html#POL-COM-01" title="삭제와 보관"><code>POL-COM-01</code></a>). 회원 테이블에도 같은 공통 컬럼을 둔다</td><td>행을 실제로 삭제한다: 정책과 맞지 않는다</td><td>확정</td></tr><tr id="DEC-ERD-02"><td>DEC-ERD-02</td><td>참조 컬럼에 외래키를 두고, 참조 중인 행의 실제 삭제를 막는다</td><td>하나의 데이터베이스이므로 참조가 깨지지 않도록 데이터베이스가 보장할 수 있다. 서비스는 행을 실제로 지우지 않아 삭제 막음은 실수를 막는다. 다음 버전에서 서비스를 나눌 때 서비스 사이의 참조는 다시 설계한다</td><td>외래키 없이 애플리케이션이 관리한다: 잘못된 참조를 데이터베이스가 막지 못한다</td><td>확정</td></tr><tr id="DEC-ERD-03"><td>DEC-ERD-03</td><td>기본 콜레이션은 대소문자를 구분하지 않게 하고, 닉네임과 리프레시 토큰 컬럼은 구분하게 한다</td><td>이메일과 닉네임의 중복 판단 기준이 다르다(<a class="ref" href="01-business-policy.html#POL-USER-01" title="이메일 규칙"><code>POL-USER-01</code></a>, <a class="ref" href="01-business-policy.html#POL-USER-03" title="닉네임 규칙"><code>POL-USER-03</code></a>). 토큰 같은 비밀 값은 데이터베이스에서도 정확히 비교한다</td><td>애플리케이션에서 값을 바꿔 비교한다: 모든 조회와 저장에서 같은 처리를 빠뜨리지 않아야 한다</td><td>확정</td></tr><tr id="DEC-ERD-04"><td>DEC-ERD-04</td><td>좋아요는 <code>(post_id, user_id)</code>를 유일하게 하고, 취소해도 행을 남겨 <code>is_liked</code>를 바꾼다</td><td>한 회원의 좋아요가 게시글마다 하나라는 것을 데이터베이스가 보장하고, 누르기와 취소를 한 행의 변경으로 처리한다</td><td>취소할 때 행을 삭제한다: 삭제 방식의 공통 규칙과 맞지 않는다</td><td>확정</td></tr><tr id="DEC-ERD-05"><td>DEC-ERD-05</td><td>좋아요 수를 저장하지 않고 조회할 때 센다</td><td>저장한 수와 실제 좋아요 행이 어긋나지 않는다</td><td>게시글에 좋아요 수 컬럼을 둔다: 좋아요가 바뀔 때마다 함께 맞춰야 한다</td><td>확정</td></tr><tr id="DEC-ERD-06"><td>DEC-ERD-06</td><td>리프레시 토큰은 회원 테이블의 컬럼 하나에 저장한다</td><td>갱신할 수 있는 로그인이 계정마다 하나다(<a class="ref" href="01-business-policy.html#POL-AUTH-06" title="동시 로그인"><code>POL-AUTH-06</code></a>)</td><td>별도 테이블에 저장한다: 한 계정에 여러 로그인을 유지할 때 필요하다</td><td>확정</td></tr><tr id="DEC-ERD-07"><td>DEC-ERD-07</td><td>목록과 댓글 조회의 정렬 순서에 맞춘 인덱스를 둔다</td><td>최신순 게시글 목록과 게시글별 작성 순 댓글 조회에 사용한다</td><td>기본키만 둔다: 데이터가 늘면 정렬과 검색의 비용이 커진다</td><td>확정</td></tr><tr id="DEC-ERD-08"><td>DEC-ERD-08</td><td>탈퇴 상태(<code>is_withdraw</code>)와 삭제 표시(<code>deleted_at</code>)를 나눈다</td><td>탈퇴는 회원의 상태이고, <code>deleted_at</code>은 데이터를 관리하기 위한 표시다</td><td><code>deleted_at</code> 하나로 함께 표시한다: 탈퇴와 데이터 관리를 구분할 수 없다</td><td>확정</td></tr><tr id="DEC-ERD-09"><td>DEC-ERD-09</td><td>가입 경로 컬럼(<code>provider</code>)을 이번 버전부터 둔다</td><td>다음 버전에서 소셜 로그인을 추가할 때 사용한다</td><td>소셜 로그인을 추가할 때 컬럼을 만든다: 기존 데이터에 컬럼을 추가해야 한다</td><td>확정</td></tr></tbody></table></div></section><div class="meta" id="doc-meta"><section class="part"><h2 id="1-문서-정보">1. 문서 정보</h2><div class="table-wrap"><table><thead><tr><th>항목</th><th>내용</th></tr></thead><tbody><tr><td>시스템명</td><td>meerkatgram</td></tr><tr><td>문서 범위</td><td>시스템 전체</td></tr><tr><td>데이터베이스</td><td>MySQL 8.4</td></tr><tr><td>버전</td><td>1.0</td></tr><tr><td>상태</td><td>확정</td></tr><tr><td>작성자</td><td>강사</td></tr><tr><td>관련 문서</td><td>정책서 v1.0, 요구사항명세서 v1.0, 아키텍처 설계서 v1.0</td></tr></tbody></table></div></section><section class="part"><h2 id="2-수정-이력">2. 수정 이력</h2><div class="table-wrap"><table><thead><tr><th>버전</th><th>일자</th><th>수정자</th><th>내용</th><th>관련 ID</th></tr></thead><tbody><tr><td>1.0</td><td>2026-11-30</td><td>강사</td><td>최초 확정: 공통 규칙, 테이블 4개의 관계와 정의, 설계 결정</td><td><a class="ref" href="#DEC-ERD-01" title="데이터를 지우지 않고 deleted_at으로 삭제를 표시한다">DEC-ERD-01</a>~09</td></tr></tbody></table></div></section></div></article><nav class="pager"><a class="prev" href="03-architecture-design.html"><span>이전</span>아키텍처 설계서</a><a class="next" href="05-api-design.html"><span>다음</span>API 설계서</a></nav>
+</main>
+<nav class="toc" aria-label="이 문서의 목차"><p class="nav-title">이 문서의 목차</p><ul><li class="d2"><a href="#3-공통-규칙">3. 공통 규칙</a></li><li class="d2"><a href="#4-erd">4. ERD</a></li><li class="d2"><a href="#5-테이블-목록">5. 테이블 목록</a></li><li class="d2"><a href="#6-관계">6. 관계</a></li><li class="d2"><a href="#7-테이블-정의">7. 테이블 정의</a></li><li class="d3"><a href="#회원-users">회원 (users)</a></li><li class="d3"><a href="#게시글-posts">게시글 (posts)</a></li><li class="d3"><a href="#댓글-comments">댓글 (comments)</a></li><li class="d3"><a href="#좋아요-likes">좋아요 (likes)</a></li><li class="d2"><a href="#8-설계-결정">8. 설계 결정</a></li></ul></nav>
+</div>
+<script src="assets/mermaid.min.js"></script>
+<script src="assets/search-index.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

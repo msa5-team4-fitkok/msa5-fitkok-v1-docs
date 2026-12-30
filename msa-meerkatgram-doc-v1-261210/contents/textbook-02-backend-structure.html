@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2. 백엔드 구조와 공통 처리 · meerkatgram 교육 문서</title>
+<link rel="stylesheet" href="assets/highlight.css">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-base="">
+<header class="top">
+  <button type="button" class="menu" aria-controls="side" aria-expanded="false">목록</button>
+  <a class="brand" href="../index.html">meerkatgram <span>교육 문서</span></a>
+  <div class="search"><input type="search" id="q" placeholder="문서 검색 (예: 갱신, E21, POL-AUTH-05)" autocomplete="off"><div id="results" hidden></div></div>
+</header>
+<div class="layout">
+<nav class="side" id="side"><ul><li><a href="../index.html">시작 페이지</a></li></ul><p class="nav-title">교재</p><ul><li><a href="textbook-00-orientation.html">0. 오리엔테이션</a></li><li><a href="textbook-01-setup.html">1. 환경 준비와 실행</a></li><li><a href="textbook-02-backend-structure.html" class="current" aria-current="page">2. 백엔드 구조와 공통 처리</a></li><li><a href="textbook-03-database-mybatis.html">3. 데이터베이스와 MyBatis</a></li><li><a href="textbook-04-image-upload.html">4. 이미지 올리기</a></li><li><a href="textbook-05-signup.html">5. 회원가입</a></li><li><a href="textbook-06-login-token.html">6. 로그인과 토큰</a></li><li><a href="textbook-07-authorization.html">7. 인가</a></li><li><a href="textbook-08-post-comment-like.html">8. 게시글, 댓글, 좋아요</a></li><li><a href="textbook-09-frontend-structure.html">9. 클라이언트 구조</a></li><li><a href="textbook-10-frontend-auth.html">10. API 요청과 로그인 상태</a></li><li><a href="textbook-11-frontend-screens.html">11. 화면</a></li></ul><p class="nav-title">플로우차트</p><ul><li><a href="flowcharts.html">플로우차트 모음</a></li></ul><p class="nav-title">설계 문서</p><ul><li><a href="01-business-policy.html">정책서</a></li><li><a href="02-requirements-specification.html">요구사항 명세서</a></li><li><a href="03-architecture-design.html">아키텍처 설계서</a></li><li><a href="04-database-erd-design.html">ERD 설계서</a></li><li><a href="05-api-design.html">API 설계서</a></li><li><a href="06-screen-design.html">화면 설계서</a></li></ul><p class="nav-title">화면 시안</p><ul><li><a href="prototype/screens.html" target="_blank" rel="noopener">시안 열기</a></li></ul></nav>
+<main>
+<article class="doc book doc-02-backend-structure"><p class="kind">교재</p><h1>2. 백엔드 구조와 공통 처리</h1><div class="added summary"><p class="added-tag">덧붙인 요약 · 기준은 아래 본문</p><ul>
+<li>요청은 필터 → Controller → Service → Mapper 순서로 지나간다</li>
+<li>모든 응답은 <code>code</code>, <code>message</code>, <code>payload</code>의 같은 모양이다</li>
+<li>서비스는 예외를 던지고, 오류 응답은 정해진 곳에서 만든다</li>
+</ul>
+</div><p>기능 코드를 읽기 전에, 모든 API가 함께 쓰는 틀을 먼저 본다.</p>
+<section class="part"><h2 id="1강-계층과-패키지">1강. 계층과 패키지</h2><div class="box goal" id="학습-목표"><p class="box-title">학습 목표</p><ul>
+<li>Controller, Service, Mapper의 책임을 구분해 설명할 수 있다</li>
+<li><code>domain</code>과 <code>global</code> 패키지를 나눈 기준을 설명할 수 있다</li>
+</ul>
+</div><h3 id="1-1-요청이-지나가는-길">1-1. 요청이 지나가는 길</h3><div class="added"><p class="added-tag">이해를 돕는 덧붙임</p><figure class="diagram"><pre class="mermaid">%% flow: 백엔드 | 요청이 지나가는 길 | 요청은 필터, 컨트롤러, 서비스, 매퍼를 거쳐 데이터베이스로 가고, 오류는 한곳에서 응답한다.
+flowchart TD
+  R[&quot;HTTP 요청&quot;] --&gt; F[&quot;필터&lt;br/&gt;토큰 확인&quot;]
+  F --&gt;|&quot;잘못된 토큰&quot;| E4[&quot;필터가 E04 응답&quot;]
+  F --&gt; C[&quot;Controller&lt;br/&gt;입력 검증, 권한 확인&quot;]
+  C --&gt; S[&quot;Service&lt;br/&gt;업무 규칙, 트랜잭션&quot;]
+  S --&gt; M[&quot;Mapper&lt;br/&gt;SQL&quot;]
+  M --&gt; D[(&quot;데이터베이스&quot;)]
+  C -.-&gt;|예외| H[&quot;GlobalExceptionHandler&lt;br/&gt;오류 응답&quot;]
+  S -.-&gt;|예외| H
+  M -.-&gt;|예외| H</pre></figure></div><div class="code"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy">복사</button></div><pre><code class="hljs">HTTP 요청
+  → 필터 (JwtAuthenticationFilter: 토큰 확인)
+  → Controller  (요청 받기, 입력 검증, 권한 확인, 응답 만들기)
+  → Service     (업무 규칙, 트랜잭션)
+  → Mapper      (SQL 실행)
+  → 데이터베이스</code></pre></div><div class="table-wrap"><table><thead><tr><th>계층</th><th>하는 일</th><th>하지 않는 일</th></tr></thead><tbody><tr><td>Controller</td><td>요청 값을 받아 Service에 넘기고, 결과를 공통 응답에 담는다</td><td>업무 규칙 판단, SQL</td></tr><tr><td>Service</td><td>업무 규칙을 확인하고 여러 Mapper를 묶어 처리한다</td><td>HTTP 요청·응답 다루기</td></tr><tr><td>Mapper</td><td>SQL 하나를 메서드 하나로 실행한다</td><td>업무 규칙 판단</td></tr></tbody></table></div><aside class="callout tip"><p>쉽게 말하면: Controller는 창구, Service는 담당자, Mapper는 서류 보관함 담당이다.</p>
+</aside><h3 id="1-2-패키지-구조">1-2. 패키지 구조</h3><div class="code"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy">복사</button></div><pre><code class="hljs">com.meerkatgram.v1
+├── MsaMeerkatgramV1Application.java
+├── domain/                  업무 영역
+│   ├── auth/                로그인, 갱신, 로그아웃
+│   ├── user/                회원가입
+│   ├── file/                이미지 올리기
+│   └── post/                게시글, 댓글, 좋아요
+│       ├── controller/
+│       ├── service/
+│       ├── mapper/
+│       ├── entity/          DB에서 읽고 쓰는 객체
+│       ├── request/         요청 DTO
+│       └── response/        응답 DTO
+└── global/                  여러 영역이 함께 쓰는 기반
+    ├── security/            보안 설정, 필터, JWT
+    ├── cookie/              쿠키 처리
+    ├── error/               오류 코드, 예외, 예외 처리
+    ├── response/            공통 응답
+    ├── minio/               객체 저장소
+    └── openapi/             API 문서</code></pre></div><ul>
+<li><strong><code>domain</code></strong>: 서비스가 &quot;무엇을 하는가&quot;에 해당한다. 영역마다 같은 하위 폴더를 둔다.</li>
+<li><strong><code>global</code></strong>: 어느 영역의 업무도 아닌 기반 코드다.</li>
+<li>의존 방향은 <code>domain</code> → <code>global</code>이다.</li>
+<li><code>global</code>의 각 기능은 설정 클래스를 자기 폴더의 <code>config/</code>에 둔다. (예: <code>global/minio/config</code>)</li>
+</ul>
+<h3 id="1-3-도메인-사이의-호출">1-3. 도메인 사이의 호출</h3><p>댓글과 좋아요는 게시글에 딸린 기능이라 <code>domain/post</code>에 둔다.</p>
+<ul>
+<li><code>post</code> 안의 서비스는 <strong>서로 호출하지 않고</strong> 필요한 Mapper를 직접 쓴다. 예를 들어 <code>CommentService</code>는 <code>PostMapper</code>로 게시글이 있는지 확인한다.</li>
+<li>다른 도메인에서 게시글 기능이 필요하면 <code>PostService</code>를 거친다.</li>
+</ul>
+<p>서비스끼리 서로 부르기 시작하면 순환 참조가 생기기 쉽고, 트랜잭션이 어디서 시작하는지 알기 어려워진다.</p>
+<div class="box recap" id="1강-정리"><p class="box-title">1강 정리</p><ul>
+<li>계층은 Controller → Service → Mapper 한 방향이다</li>
+<li>업무 코드는 <code>domain</code>, 기반 코드는 <code>global</code>에 둔다</li>
+</ul>
+</div></section>
+<section class="part"><h2 id="2강-애플리케이션-설정">2강. 애플리케이션 설정</h2><div class="box goal" id="학습-목표-2"><p class="box-title">학습 목표</p><ul>
+<li>설정 값을 <code>record</code>로 묶어 읽는 방법을 설명할 수 있다</li>
+<li>개발 설정과 운영 설정을 나누는 방법을 설명할 수 있다</li>
+</ul>
+</div><h3 id="2-1-시작-클래스">2-1. 시작 클래스</h3><div class="code"><div class="code-head"><span class="code-file"><span class="code-file-label">파일:</span> MsaMeerkatgramV1Application.java</span><button type="button" class="copy">복사</button></div><pre><code class="hljs"><span class="hljs-comment">// JWT 인증만 사용하므로 기본 유저(임시 비밀번호) 자동 생성은 제외</span>
+<span class="hljs-meta">@SpringBootApplication(exclude = UserDetailsServiceAutoConfiguration.class)</span>
+<span class="hljs-meta">@ConfigurationPropertiesScan</span>
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">MsaMeerkatgramV1Application</span> {</code></pre></div><ul>
+<li>Spring Security를 넣으면 Spring Boot가 임시 사용자와 비밀번호를 자동으로 만든다. 이 서비스는 JWT만 쓰므로 그 자동 설정을 뺀다.</li>
+<li><code>@ConfigurationPropertiesScan</code>은 아래의 설정 <code>record</code>를 찾아 빈으로 등록한다.</li>
+</ul>
+<h3 id="2-2-설정-값을-객체로-읽기">2-2. 설정 값을 객체로 읽기</h3><div class="code"><div class="code-head"><span class="code-file"><span class="code-file-label">파일:</span> src/main/resources/application.yaml</span><button type="button" class="copy">복사</button></div><pre><code class="hljs"><span class="hljs-comment"># JWT</span>
+<span class="hljs-attr">jwt:</span>
+  <span class="hljs-attr">issuer:</span> <span class="hljs-string">meerkat@meerkat.kr</span>
+  <span class="hljs-attr">type:</span> <span class="hljs-string">JWT</span>
+  <span class="hljs-attr">access-token-expiry:</span> <span class="hljs-number">1800000</span>        <span class="hljs-comment"># 단위: 밀리초 (30분)</span>
+  <span class="hljs-attr">refresh-token-expiry:</span> <span class="hljs-number">604800000</span>     <span class="hljs-comment"># 단위: 밀리초 (7일)</span>
+  <span class="hljs-attr">secret:</span> <span class="hljs-string">${JWT_SECRET}</span>
+  <span class="hljs-attr">header-key:</span> <span class="hljs-string">Authorization</span>
+  <span class="hljs-attr">scheme:</span> <span class="hljs-string">Bearer</span></code></pre></div><div class="code"><div class="code-head"><span class="code-file"><span class="code-file-label">파일:</span> global/security/jwt/config/JwtProperties.java</span><button type="button" class="copy">복사</button></div><pre><code class="hljs"><span class="hljs-meta">@ConfigurationProperties(prefix = &quot;jwt&quot;)</span>
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">record</span> <span class="hljs-title class_">JwtProperties</span><span class="hljs-params">(
+    String issuer
+    , String type
+    , <span class="hljs-type">int</span> accessTokenExpiry
+    , <span class="hljs-type">int</span> refreshTokenExpiry
+    , String secret
+    , String headerKey
+    , String scheme
+)</span> {}</code></pre></div><ul>
+<li><code>prefix</code> 아래의 값이 이름이 같은 항목에 들어간다. <code>access-token-expiry</code> → <code>accessTokenExpiry</code></li>
+<li><code>@Value(&quot;${jwt.issuer}&quot;)</code>를 곳곳에 흩어 쓰는 것보다 <strong>어떤 설정이 있는지 한눈에 보이고</strong>, 타입이 검사된다.</li>
+</ul>
+<h3 id="2-3-프로필로-설정-나누기">2-3. 프로필로 설정 나누기</h3><p><code>application.yaml</code>이 기본 설정이고, <code>application-prod.yaml</code>에는 <strong>운영에서 다른 값만</strong> 적는다. <code>SPRING_PROFILES_ACTIVE=prod</code>로 실행하면 두 파일이 함께 적용되고, 같은 항목은 <code>prod</code>의 값이 쓰인다.</p>
+<div class="table-wrap"><table><thead><tr><th>항목</th><th>기본(개발)</th><th>운영(<code>prod</code>)</th></tr></thead><tbody><tr><td>API 문서(<code>/docs</code>, <code>/api-docs</code>)</td><td>켬</td><td>끔</td></tr><tr><td>오류 상세 표시</td><td>켬</td><td>끔</td></tr><tr><td>쿠키 <code>Secure</code></td><td>끔</td><td>켬</td></tr><tr><td>로그 수준</td><td><code>info</code>, 앱은 <code>debug</code></td><td><code>warn</code>, 앱은 <code>error</code></td></tr></tbody></table></div><div class="box recap" id="2강-정리"><p class="box-title">2강 정리</p><ul>
+<li>비밀값은 <code>${환경 값}</code>으로 참조하고 파일에 적지 않는다</li>
+<li>설정은 <code>@ConfigurationProperties</code>의 <code>record</code>로 묶어 읽는다</li>
+<li>운영 설정 파일에는 다른 값만 적는다</li>
+</ul>
+</div></section>
+<section class="part"><h2 id="3강-공통-응답">3강. 공통 응답</h2><div class="box goal" id="학습-목표-3"><p class="box-title">학습 목표</p><ul>
+<li>성공과 실패의 응답 형식을 설명할 수 있다</li>
+</ul>
+</div><p>모든 API는 같은 모양으로 응답한다.</p>
+<div class="code"><div class="code-head"><span class="code-file"><span class="code-file-label">파일:</span> global/response/GlobalResponseDTO.java</span><button type="button" class="copy">복사</button></div><pre><code class="hljs"><span class="hljs-keyword">public</span> <span class="hljs-keyword">record</span> <span class="hljs-title class_">GlobalResponseDTO</span>&lt;T&gt;(
+    String code
+    , String message
+    , T payload
+) {
+    <span class="hljs-keyword">private</span> <span class="hljs-keyword">static</span> <span class="hljs-keyword">final</span> <span class="hljs-type">String</span> <span class="hljs-variable">SUCCESS_CODE</span> <span class="hljs-operator">=</span> <span class="hljs-string">&quot;00&quot;</span>;
+    <span class="hljs-keyword">private</span> <span class="hljs-keyword">static</span> <span class="hljs-keyword">final</span> <span class="hljs-type">String</span> <span class="hljs-variable">SUCCESS_MESSAGE</span> <span class="hljs-operator">=</span> <span class="hljs-string">&quot;SUCCESS&quot;</span>;
+
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">static</span> <span class="hljs-type">GlobalResponseDTO</span>&lt;Void&gt; <span class="hljs-title function_">error</span><span class="hljs-params">(CustomErrorCode errorCode)</span> {
+        <span class="hljs-keyword">return</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">GlobalResponseDTO</span>&lt;&gt;(errorCode.getCode(), errorCode.name(), <span class="hljs-literal">null</span>);
+    }
+
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">static</span> &lt;T&gt; <span class="hljs-type">GlobalResponseDTO</span>&lt;T&gt; <span class="hljs-title function_">success</span><span class="hljs-params">(T payload)</span> {
+        <span class="hljs-keyword">return</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">GlobalResponseDTO</span>&lt;&gt;(SUCCESS_CODE, SUCCESS_MESSAGE, payload);
+    }</code></pre></div><ul>
+<li>성공은 <code>code</code>가 <code>00</code>이고, 내용은 <code>payload</code>에 담는다.</li>
+<li>실패는 <code>code</code>가 <code>E..</code>이고 <code>payload</code>는 항상 <code>null</code>이다.</li>
+<li>화면은 <strong><code>code</code>로 결과를 구분한다.</strong> <code>message</code>는 결과의 이름이지 사용자에게 보여 줄 문구가 아니다.</li>
+</ul>
+<div class="box recap" id="3강-정리"><p class="box-title">3강 정리</p><ul>
+<li>응답 형식이 하나면 화면의 처리 방식도 하나로 만들 수 있다</li>
+</ul>
+</div></section>
+<section class="part"><h2 id="4강-입력-검증">4강. 입력 검증</h2><div class="box goal" id="학습-목표-4"><p class="box-title">학습 목표</p><ul>
+<li>DTO와 매개변수에 제약을 선언해 입력을 검증할 수 있다</li>
+</ul>
+</div><h3 id="4-1-요청-dto의-제약">4-1. 요청 DTO의 제약</h3><div class="code"><div class="code-head"><span class="code-file"><span class="code-file-label">파일:</span> domain/post/request/CommentStoreRequestDTO.java</span><button type="button" class="copy">복사</button></div><pre><code class="hljs"><span class="hljs-keyword">public</span> <span class="hljs-keyword">record</span> <span class="hljs-title class_">CommentStoreRequestDTO</span><span class="hljs-params">(
+    @Schema(description = &quot;댓글 내용 (줄바꿈 포함 100자 이하)</span><span class="hljs-string">&quot;, nullable = false, requiredMode = Schema.RequiredMode.REQUIRED)
+    @NotBlank
+    @Size(max = 100)
+    String content
+) {}</span></code></pre></div><ul>
+<li><code>@NotBlank</code>: <code>null</code>, 빈 문자열, 공백만 있는 문자열을 거부한다.</li>
+<li><code>@Size</code>: 길이를 제한한다.</li>
+<li>컨트롤러에서 <code>@Valid</code>를 붙여야 검사한다.</li>
+<li>제약을 어기면 <code>E21</code>로 응답한다. 어느 항목이 틀렸는지는 응답에 담지 않는다.</li>
+</ul>
+<h3 id="4-2-경로-값과-쿼리-값의-제약">4-2. 경로 값과 쿼리 값의 제약</h3><div class="code"><div class="code-head"><span class="code-file"><span class="code-file-label">파일:</span> domain/post/controller/CommentController.java</span><button type="button" class="copy">복사</button></div><pre><code class="hljs">    <span class="hljs-keyword">public</span> <span class="hljs-type">ResponseEntity</span>&lt;GlobalResponseDTO&lt;CommentResponseDTO&gt;&gt; <span class="hljs-title function_">store</span><span class="hljs-params">(
+        <span class="hljs-meta">@Parameter(description = &quot;게시글 번호&quot;, example = &quot;1&quot;)</span> <span class="hljs-meta">@Min(value = 1)</span> <span class="hljs-meta">@PathVariable</span> Long postId,
+        <span class="hljs-meta">@Valid</span> <span class="hljs-meta">@RequestBody</span> CommentStoreRequestDTO commentStoreRequestDTO,
+        Authentication authentication
+    )</span> {</code></pre></div><p>쿼리 매개변수도 DTO로 받을 수 있다. 생략한 값의 기본값은 <code>record</code>의 <strong>간결한 생성자</strong>에서 정한다.</p>
+<div class="code"><div class="code-head"><span class="code-file"><span class="code-file-label">파일:</span> domain/post/request/PostIndexRequestDTO.java</span><button type="button" class="copy">복사</button></div><pre><code class="hljs">    <span class="hljs-meta">@Min(value = 0)</span>
+    Integer page
+) {
+    <span class="hljs-keyword">public</span> PostIndexRequestDTO {
+        page = (page == <span class="hljs-literal">null</span>) ? <span class="hljs-number">0</span> : page;
+    }
+}</code></pre></div><aside class="callout note"><p>화면에서도 입력을 확인하지만, <strong>서버의 검증이 기준</strong>이다. API는 화면 없이도 부를 수 있다.</p>
+</aside><div class="box recap" id="4강-정리"><p class="box-title">4강 정리</p><ul>
+<li>제약은 받는 자리(DTO, 매개변수)에 선언한다</li>
+<li>제약을 어기면 예외가 발생하고, 5강의 처리기가 <code>E21</code>로 바꾼다</li>
+</ul>
+</div></section>
+<section class="part"><h2 id="5강-예외-처리">5강. 예외 처리</h2><div class="box goal" id="학습-목표-5"><p class="box-title">학습 목표</p><ul>
+<li>오류 코드, 업무 예외, 전역 예외 처리기의 관계를 설명할 수 있다</li>
+</ul>
+</div><h3 id="5-1-오류-코드">5-1. 오류 코드</h3><p>오류의 종류는 <code>enum</code> 하나에 모은다. HTTP 상태 코드와 응답의 <code>code</code>가 함께 있다.</p>
+<div class="code"><div class="code-head"><span class="code-file"><span class="code-file-label">파일:</span> global/error/constant/CustomErrorCode.java</span><button type="button" class="copy">복사</button></div><pre><code class="hljs">    <span class="hljs-comment">// 인증/인가 관련 (E01~E09)</span>
+    LOGIN_FAILED_ERROR(HttpStatus.UNAUTHORIZED, <span class="hljs-string">&quot;E01&quot;</span>)
+    , UNAUTHENTICATED_ERROR(HttpStatus.UNAUTHORIZED, <span class="hljs-string">&quot;E02&quot;</span>)
+    , FORBIDDEN_ERROR(HttpStatus.FORBIDDEN, <span class="hljs-string">&quot;E03&quot;</span>)
+    , INVALID_TOKEN_ERROR(HttpStatus.UNAUTHORIZED, <span class="hljs-string">&quot;E04&quot;</span>)
+    , ALREADY_LOGGED_IN_ERROR(HttpStatus.CONFLICT, <span class="hljs-string">&quot;E05&quot;</span>)</code></pre></div><p>전체 목록은 <a href="05-api-design.html">API 설계서</a>의 &quot;3.4 오류 코드&quot;에 있다.</p>
+<h3 id="5-2-업무-예외">5-2. 업무 예외</h3><p>업무 예외는 <code>BusinessException</code> <strong>하나</strong>다. 어떤 오류인지는 오류 코드로 구분한다.</p>
+<div class="code"><div class="code-head"><span class="code-file"><span class="code-file-label">파일:</span> global/error/custom/BusinessException.java</span><button type="button" class="copy">복사</button></div><pre><code class="hljs"><span class="hljs-meta">@Getter</span>
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">BusinessException</span> <span class="hljs-keyword">extends</span> <span class="hljs-title class_">RuntimeException</span> {
+    <span class="hljs-keyword">private</span> <span class="hljs-keyword">final</span> CustomErrorCode customErrorCode;
+
+    <span class="hljs-comment">/**
+     * <span class="hljs-doctag">@param</span> customErrorCode 응답에 담을 오류 코드
+     * <span class="hljs-doctag">@param</span> message 로그에 남길 원인 (응답에 담지 않음)
+     */</span>
+    <span class="hljs-type">public</span> <span class="hljs-title function_">BusinessException</span><span class="hljs-params">(CustomErrorCode customErrorCode, String message)</span> {
+        <span class="hljs-built_in">super</span>(message);
+        <span class="hljs-built_in">this</span>.customErrorCode = customErrorCode;
+    }
+}</code></pre></div><p>던지는 쪽은 오류 코드와 로그용 문장을 넘긴다.</p>
+<div class="code"><div class="code-head"><span class="code-file"><span class="code-file-label">파일:</span> domain/post/service/CommentService.java</span><button type="button" class="copy">복사</button></div><pre><code class="hljs">            <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">BusinessException</span>(CustomErrorCode.FORBIDDEN_ERROR, <span class="hljs-string">&quot;댓글 삭제 실패: 작성자 다름&quot;</span>);</code></pre></div><ul>
+<li>서비스는 상황에 맞는 오류 코드로 예외를 <strong>던지기만</strong> 한다. HTTP 응답은 만들지 않는다.</li>
+<li>생성자의 <code>message</code>는 <strong>로그용</strong>이다. 응답에는 담기지 않는다.</li>
+</ul>
+<h3 id="5-3-전역-예외-처리기">5-3. 전역 예외 처리기</h3><div class="code"><div class="code-head"><span class="code-file"><span class="code-file-label">파일:</span> global/error/GlobalExceptionHandler.java</span><button type="button" class="copy">복사</button></div><pre><code class="hljs"><span class="hljs-meta">@Slf4j</span>
+<span class="hljs-meta">@RestControllerAdvice</span>
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">GlobalExceptionHandler</span> {
+    <span class="hljs-keyword">private</span> <span class="hljs-type">ResponseEntity</span>&lt;GlobalResponseDTO&lt;Void&gt;&gt; <span class="hljs-title function_">generateErrorResponse</span><span class="hljs-params">(CustomErrorCode customErrorCode)</span> {
+        <span class="hljs-keyword">return</span> ResponseEntity
+            .status(customErrorCode.getHttpStatus())
+            .body(GlobalResponseDTO.error(customErrorCode));
+    }
+
+    <span class="hljs-comment">// ...</span>
+
+    <span class="hljs-comment">/**
+     * 미어켓그램의 커스텀 Exceptions 처리
+     * <span class="hljs-doctag">@param</span> e BusinessException
+     */</span>
+    <span class="hljs-meta">@ExceptionHandler(BusinessException.class)</span>
+    <span class="hljs-keyword">public</span> <span class="hljs-type">ResponseEntity</span>&lt;GlobalResponseDTO&lt;Void&gt;&gt; <span class="hljs-title function_">handle</span><span class="hljs-params">(BusinessException e)</span> {
+        <span class="hljs-comment">// 서버의 문제(5xx)는 운영 설정의 로그에도 남김</span>
+        <span class="hljs-keyword">if</span>(e.getCustomErrorCode().getHttpStatus().is5xxServerError()) {
+            log.error(e.getMessage(), e);
+        } <span class="hljs-keyword">else</span> {
+            log.debug(e.getMessage(), e);
+        }
+
+        <span class="hljs-keyword">return</span> <span class="hljs-built_in">this</span>.generateErrorResponse(e.getCustomErrorCode());
+    }</code></pre></div><p><code>BusinessException</code>은 모두 이 메서드 하나가 처리한다. 응답은 오류 코드로 정해진다.</p>
+<p>Spring이 던지는 예외도 같은 파일에서 공통 형식으로 바꾼다.</p>
+<div class="table-wrap"><table><thead><tr><th>상황</th><th>코드</th></tr></thead><tbody><tr><td>입력 제약 위반, 타입 불일치, 본문을 읽을 수 없음, 잘못된 multipart</td><td><code>E21</code></td></tr><tr><td>지원하지 않는 <code>Content-Type</code></td><td><code>E22</code></td></tr><tr><td>업로드 용량 초과</td><td><code>E23</code></td></tr><tr><td>없는 경로 / 지원하지 않는 메서드</td><td><code>E50</code> / <code>E51</code></td></tr><tr><td>데이터베이스 오류</td><td><code>E80</code></td></tr><tr><td>그 밖의 모든 예외</td><td><code>E99</code></td></tr></tbody></table></div><ul>
+<li>마지막의 <code>Exception.class</code> 처리기가 <strong>빠뜨린 예외</strong>를 받는다.</li>
+<li>서버의 문제인 <code>E31</code>, <code>E80</code>, <code>E99</code>는 <code>log.error</code>로 남긴다. 나머지는 요청한 쪽의 문제이므로 <code>log.debug</code>다. 운영 설정에는 <code>log.error</code>만 남는다.</li>
+<li>응답에는 예외 메시지나 스택 추적을 담지 않는다(<a class="ref" href="02-requirements-specification.html#NFR-01" title="보안"><code>NFR-01</code></a>). 원인은 로그에서 본다.</li>
+</ul>
+<h3 id="5-4-입력-오류의-응답">5-4. 입력 오류의 응답</h3><p>입력이 잘못된 요청은 모두 <code>E21</code>이다. 검증 실패(<code>@Valid</code>, <code>@Min</code>), 타입 불일치, 읽을 수 없는 본문이 하나의 처리기로 모인다.</p>
+<div class="code"><div class="code-head"><span class="code-file"><span class="code-file-label">파일:</span> global/error/GlobalExceptionHandler.java</span><button type="button" class="copy">복사</button></div><pre><code class="hljs">    <span class="hljs-comment">// 요청의 값이나 형식이 잘못된 경우 (E21)</span>
+    <span class="hljs-meta">@ExceptionHandler({
+        MethodArgumentNotValidException.class          // 요청 본문 DTO의 검증 실패
+        , HandlerMethodValidationException.class       // 경로 번호 같은 값의 제약조건(@Min 등) 위반
+        , MethodArgumentTypeMismatchException.class    // 값의 타입이 맞지 않음 (예: 번호 자리에 문자)
+        , HttpMessageNotReadableException.class        // 본문이 없거나 JSON 형식이 잘못됨
+        , MultipartException.class                     // 형식이 잘못된 multipart 요청 (용량 초과는 별도 처리기)
+        , InvalidParameterException.class              // 깨진 인코딩, 매개변수 개수 초과 (Tomcat)
+    })</span>
+    <span class="hljs-keyword">public</span> <span class="hljs-type">ResponseEntity</span>&lt;GlobalResponseDTO&lt;Void&gt;&gt; <span class="hljs-title function_">handleInvalidRequest</span><span class="hljs-params">(Exception e)</span> {
+        log.debug(CustomErrorCode.INVALID_PARAMETER_ERROR.name(), e);
+        <span class="hljs-keyword">return</span> <span class="hljs-built_in">this</span>.generateErrorResponse(CustomErrorCode.INVALID_PARAMETER_ERROR);
+    }</code></pre></div><p>빈 댓글을 보내면 이렇게 응답한다.</p>
+<div class="code"><div class="code-head"><span class="code-lang">json</span><button type="button" class="copy">복사</button></div><pre><code class="hljs"><span class="hljs-punctuation">{</span><span class="hljs-attr">&quot;code&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-string">&quot;E21&quot;</span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;message&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-string">&quot;INVALID_PARAMETER_ERROR&quot;</span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;payload&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-literal"><span class="hljs-keyword">null</span></span><span class="hljs-punctuation">}</span></code></pre></div><ul>
+<li><code>payload</code>는 항상 <code>null</code>이다. 어느 항목이 틀렸는지, 왜 틀렸는지는 응답에 담지 않는다.</li>
+<li>지금 화면은 <code>code</code>를 보고 화면에 정해 둔 안내를 보여 준다(11장).</li>
+<li>전체 규칙은 <a href="05-api-design.html">API 설계서</a>의 &quot;3.3 응답 형식&quot;에 있다.</li>
+</ul>
+<div class="box recap" id="5강-정리"><p class="box-title">5강 정리</p><ul>
+<li>서비스는 던지고, 응답은 처리기 한 곳에서 만든다</li>
+<li>내부 원인은 로그에만 남긴다</li>
+</ul>
+</div></section>
+<section class="part"><h2 id="6강-api-문서swagger">6강. API 문서(Swagger)</h2><div class="box goal" id="학습-목표-6"><p class="box-title">학습 목표</p><ul>
+<li>API 문서에서 요청을 직접 보내 볼 수 있다</li>
+</ul>
+</div><p><code>http://localhost:8080/docs</code>에서 API를 확인하고 호출할 수 있다.</p>
+<ul>
+<li>각 API의 설명은 컨트롤러의 <code>@Operation</code>으로 적는다.</li>
+<li>오류 응답의 형식은 모든 API가 같다. 오류 코드의 목록은 API 설계서에서 본다.</li>
+<li>로그인이 필요한 API는 오른쪽 위의 <strong>Authorize</strong>에 액세스 토큰을 넣고 호출한다.</li>
+</ul>
+</section>
+<section class="part"><h2 id="확인하기">확인하기</h2><p>아래 요청의 상태 코드와 <code>code</code>를 확인한다.</p>
+<div class="code"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy">복사</button></div><pre><code class="hljs">curl -i <span class="hljs-string">&quot;http://localhost:8080/api/posts?page=-1&quot;</span></code></pre></div><p>→ <code>400</code>, <code>E21</code></p>
+<div class="code"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy">복사</button></div><pre><code class="hljs">curl -i <span class="hljs-string">&quot;http://localhost:8080/api/nothing&quot;</span></code></pre></div><p>→ <code>404</code>, <code>E50</code></p>
+<div class="code"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy">복사</button></div><pre><code class="hljs">curl -i -X PUT <span class="hljs-string">&quot;http://localhost:8080/api/posts&quot;</span></code></pre></div><p>→ <code>405</code>, <code>E51</code></p>
+<div class="code"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy">복사</button></div><pre><code class="hljs">curl -i -X POST <span class="hljs-string">&quot;http://localhost:8080/api/auth/login&quot;</span> -H <span class="hljs-string">&quot;Content-Type: text/plain&quot;</span> -d <span class="hljs-string">&quot;x&quot;</span></code></pre></div><p>→ <code>415</code>, <code>E22</code></p>
+</section>
+<section class="part"><h2 id="이-챕터에서-본-것">이 챕터에서 본 것</h2><div class="table-wrap"><table><thead><tr><th>항목</th><th>위치</th></tr></thead><tbody><tr><td>설정 <code>record</code></td><td><code>global/**/config</code></td></tr><tr><td>공통 응답</td><td><code>global/response/GlobalResponseDTO</code></td></tr><tr><td>오류 코드, 업무 예외, 처리기</td><td><code>global/error</code></td></tr><tr><td>API 문서</td><td><code>global/openapi</code></td></tr></tbody></table></div><p>다음: <a href="textbook-03-database-mybatis.html">데이터베이스와 MyBatis</a></p>
+</section></article><nav class="pager"><a class="prev" href="textbook-01-setup.html"><span>이전</span>1. 환경 준비와 실행</a><a class="next" href="textbook-03-database-mybatis.html"><span>다음</span>3. 데이터베이스와 MyBatis</a></nav>
+</main>
+<nav class="toc" aria-label="이 문서의 목차"><p class="nav-title">이 문서의 목차</p><ul><li class="d2"><a href="#1강-계층과-패키지">1강. 계층과 패키지</a></li><li class="d3"><a href="#1-1-요청이-지나가는-길">1-1. 요청이 지나가는 길</a></li><li class="d3"><a href="#1-2-패키지-구조">1-2. 패키지 구조</a></li><li class="d3"><a href="#1-3-도메인-사이의-호출">1-3. 도메인 사이의 호출</a></li><li class="d2"><a href="#2강-애플리케이션-설정">2강. 애플리케이션 설정</a></li><li class="d3"><a href="#2-1-시작-클래스">2-1. 시작 클래스</a></li><li class="d3"><a href="#2-2-설정-값을-객체로-읽기">2-2. 설정 값을 객체로 읽기</a></li><li class="d3"><a href="#2-3-프로필로-설정-나누기">2-3. 프로필로 설정 나누기</a></li><li class="d2"><a href="#3강-공통-응답">3강. 공통 응답</a></li><li class="d2"><a href="#4강-입력-검증">4강. 입력 검증</a></li><li class="d3"><a href="#4-1-요청-dto의-제약">4-1. 요청 DTO의 제약</a></li><li class="d3"><a href="#4-2-경로-값과-쿼리-값의-제약">4-2. 경로 값과 쿼리 값의 제약</a></li><li class="d2"><a href="#5강-예외-처리">5강. 예외 처리</a></li><li class="d3"><a href="#5-1-오류-코드">5-1. 오류 코드</a></li><li class="d3"><a href="#5-2-업무-예외">5-2. 업무 예외</a></li><li class="d3"><a href="#5-3-전역-예외-처리기">5-3. 전역 예외 처리기</a></li><li class="d3"><a href="#5-4-입력-오류의-응답">5-4. 입력 오류의 응답</a></li><li class="d2"><a href="#6강-api-문서swagger">6강. API 문서(Swagger)</a></li><li class="d2"><a href="#확인하기">확인하기</a></li><li class="d2"><a href="#이-챕터에서-본-것">이 챕터에서 본 것</a></li></ul></nav>
+</div>
+<script src="assets/mermaid.min.js"></script>
+<script src="assets/search-index.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
