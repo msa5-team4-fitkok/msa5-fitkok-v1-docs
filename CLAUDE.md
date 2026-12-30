@@ -24,7 +24,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 | 경로 | 내용 |
 |---|---|
-| `msa5-fitkok-v1-docs/docs/` | 핏콕 프로젝트 문서. 현재는 요구사항 명세서만 있다 |
+| `msa5-fitkok-v1-docs/docs/` | 핏콕 프로젝트 문서. 요구사항 명세서(`02-…`)와 ERD 설계서(`04-database-erd-design.html`)가 있다 |
 | `msa5-fitkok-v1-docs/msa-meerkatgram-doc-v1-261210/` | 문서를 만들 때 참조하는 양식. 다른 프로젝트(meerkatgram)의 문서다 |
 
 새 문서는 `docs/`에 만들고, 구성과 형식은 양식 폴더의 `index.html`과 `contents/`(`01-business-policy` ~ `06-screen-design`)를 따른다. 양식의 내용(기능, 규칙, 데이터)은 핏콕의 요구사항이 아니므로 가져오지 않는다. 양식 폴더는 수정하지 않는다.
@@ -115,7 +115,7 @@ npm run preview
 
 DB 스크립트는 `feat/db` 브랜치에서 추가했다. `dev`에 병합되기 전에는 다른 브랜치에 없다.
 
-- 테이블: `users`, `stores`, `menus`, `reviews`, `carts`, `carts_item`, `orders`, `order_item`, `payments`.
+- 테이블: `users`, `stores`, `menus`, `posts`, `carts`, `carts_item`, `orders`, `order_item`, `payments`.
 - 소프트 삭제를 `deleted_at`으로 한다. `carts`는 `cart_deleted_at`, `orders`는 `order_deleted_at`처럼 접두사가 붙는 테이블이 있다.
 - `updated_at` 계열 컬럼에는 `ON UPDATE`가 없으므로 UPDATE 문에서 직접 갱신한다.
 - 스키마에 오타인 컬럼명이 있다: `menus.is_sild_out`, `carts_item.cart_dtail_id`. 매퍼와 DTO는 실제 컬럼명에 맞추고, 이름 변경은 팀 합의 후에 한다.
