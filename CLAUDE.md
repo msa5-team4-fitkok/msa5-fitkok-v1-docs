@@ -29,9 +29,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 새 문서는 `docs/`에 만들고, 구성과 형식은 양식 폴더의 `index.html`과 `contents/`(`01-business-policy` ~ `06-screen-design`)를 따른다. 양식의 내용(기능, 규칙, 데이터)은 핏콕의 요구사항이 아니므로 가져오지 않는다. 양식 폴더는 수정하지 않는다.
 
-기능의 기준은 `msa5-fitkok-v1-docs/docs/02-requirements-specification.html`(버전 0.7, 초안)이다. 파일이 크므로 통째로 읽지 말고 기능 ID(`FN-…`, `POL-…`)로 검색해서 해당 부분만 읽는다. 기능을 만들기 전에 해당 카드의 처리 규칙, 예외, 수용 기준을 확인한다.
+기능의 기준은 `msa5-fitkok-v1-docs/docs/02-requirements-specification.html`(버전 0.9, 초안)이다. 파일이 크므로 통째로 읽지 말고 기능 ID(`FN-…`, `POL-…`)로 검색해서 해당 부분만 읽는다. 기능을 만들기 전에 해당 카드의 처리 규칙, 예외, 수용 기준을 확인한다.
 
-기능 영역: `AUTH`, `USER`, `MENU`, `CART`, `ORDER`, `SUB`(정기배송), `BRANCH`(직영점), `HQ`, `ADMIN`(직영점 주문·배차), `SUPPLY`(재료 요청), `DLV`, `STOCK`(재고·품절), `REVIEW`, `CS`(고객센터), `SETTLE`(정산).
+기능 영역: `AUTH`, `USER`, `MENU`, `CART`, `ORDER`, `SUB`(정기배송), `BRANCH`(직영점), `HQ`, `ADMIN`(직영점 주문·배차), `SUPPLY`(재료 요청), `DLV`, `STOCK`(직영점 품절), `REVIEW`, `CS`(고객센터), `SETTLE`(정산).
 
 여러 기능에 걸리는 핵심 규칙:
 
@@ -40,7 +40,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - 실시간 주문·배송은 없다. 끼니별 마감은 아침 06:00, 점심 09:00, 저녁 14:00이며, 마감 후에는 주문·변경·취소를 할 수 없다.
 - 주문 상태는 주문접수 → 배송완료(취소는 마감 전만)다. 조리·픽업 같은 중간 상태는 없다.
 - 수령은 비대면 집 앞 배송만 하며 일회용 보온팩에 포장한다.
-- 품절은 본사 품절, 직영점 품절, 직영점 재고 부족 중 하나라도 해당하면 적용한다.
+- 품절은 본사 품절, 직영점 품절 중 하나라도 해당하면 적용한다.
+- 재고는 관리하지 않는다. 재고 차감이나 재고 부족 품절을 만들지 않으며, 직영점은 필요한 재료를 글로 요청만 한다.
 
 문서의 "부록 B. 확인이 필요한 사항"(배달 예정 시각, 질환 항목 목록, 바로 주문 옵션 등)은 확정된 내용이 아니다. DB 구조는 ERD 설계서를 기준으로 하며, ERD의 "9. 확인이 필요한 사항"도 확정되지 않은 내용이다.
 
@@ -112,13 +113,13 @@ npm run preview
 
 ### DB
 
-DB 스크립트는 `feat/db` 브랜치에서 작업한다. `dev`에 병합되기 전에는 다른 브랜치에 없다. 구조의 기준은 ERD 설계서(0.2, 초안)다.
+DB 스크립트는 `feat/db` 브랜치에서 작업한다. `dev`에 병합되기 전에는 다른 브랜치에 없다. 구조의 기준은 ERD 설계서(0.4, 초안)다.
 
-- 테이블 21개:
+- 테이블 19개:
   - 회원·직영점: `users`, `stores`
   - 메뉴: `menus`, `disease_tags`, `menu_disease_tags`
-  - 재료·재고: `ingredients`, `menu_ingredients`, `store_stocks`, `store_menu_soldouts`, `supply_requests`
-  - 장바구니·주문·결제: `carts`, `carts_item`, `orders`, `order_item`, `payments`
+  - 품절·재료 요청: `store_menu_soldouts`, `supply_requests`
+  - 장바구니·주문·결제: `carts`, `carts_item`, `orders`, `order_item`, `payments`, `payment_item`
   - 정기배송: `subscriptions`, `subscription_schedules`, `subscription_schedule_items`, `subscription_skips`
   - 리뷰·문의: `reviews`, `inquiries`
 - 주문 상태, 끼니 등 상태 값은 한글(`주문접수`, `아침`)로 저장하고 있다. ERD에서는 미확정이다.
@@ -127,7 +128,7 @@ DB 스크립트는 `feat/db` 브랜치에서 작업한다. `dev`에 병합되기
 - `updated_at` 계열 컬럼에는 `ON UPDATE`가 없으므로 UPDATE 문에서 직접 갱신한다.
 - 컬럼명은 `menus.is_sold_out`, `carts_item.cart_detail_id`다. 예전 스크립트의 `is_sild_out`, `cart_dtail_id`는 쓰지 않는다. 그 이름으로 만든 로컬 DB는 생성 스크립트와 더미데이터를 다시 실행한다.
 - 금액 컬럼은 모두 `BIGINT`다.
-- 장바구니에는 정기배송을 담지 않는다. 결제한 주의 정기배송은 바꾸지 않고, 변경은 다음 주부터 적용한다(`subscription_schedules`의 `effective_from`, `effective_to`).
+- 장바구니에는 정기배송을 담지 않는다. 결제한 주의 정기배송은 바꾸지 않고, 변경은 아직 결제하지 않은 첫 주부터 적용한다. 일정(`subscription_schedules`)은 다음에 결제할 내용이고, 결제한 회차의 메뉴·단가는 `payment_item`을 따른다.
 
 ## 프론트–백엔드 계약
 
