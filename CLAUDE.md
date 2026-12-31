@@ -29,7 +29,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 새 문서는 `docs/`에 만들고, 구성과 형식은 양식 폴더의 `index.html`과 `contents/`(`01-business-policy` ~ `06-screen-design`)를 따른다. 양식의 내용(기능, 규칙, 데이터)은 핏콕의 요구사항이 아니므로 가져오지 않는다. 양식 폴더는 수정하지 않는다.
 
-기능의 기준은 `msa5-fitkok-v1-docs/docs/02-requirements-specification.html`(버전 0.6, 초안)이다. 파일이 크므로 통째로 읽지 말고 기능 ID(`FN-…`, `POL-…`)로 검색해서 해당 부분만 읽는다. 기능을 만들기 전에 해당 카드의 처리 규칙, 예외, 수용 기준을 확인한다.
+기능의 기준은 `msa5-fitkok-v1-docs/docs/02-requirements-specification.html`(버전 0.7, 초안)이다. 파일이 크므로 통째로 읽지 말고 기능 ID(`FN-…`, `POL-…`)로 검색해서 해당 부분만 읽는다. 기능을 만들기 전에 해당 카드의 처리 규칙, 예외, 수용 기준을 확인한다.
 
 기능 영역: `AUTH`, `USER`, `MENU`, `CART`, `ORDER`, `SUB`(정기배송), `BRANCH`(직영점), `HQ`, `ADMIN`(직영점 주문·배차), `SUPPLY`(재료 요청), `DLV`, `STOCK`(재고·품절), `REVIEW`, `CS`(고객센터), `SETTLE`(정산).
 
@@ -42,7 +42,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - 수령은 비대면 집 앞 배송만 하며 일회용 보온팩에 포장한다.
 - 품절은 본사 품절, 직영점 품절, 직영점 재고 부족 중 하나라도 해당하면 적용한다.
 
-문서의 "부록 B. 확인이 필요한 사항"(배달 예정 시각, 질환 항목 목록, 바로 주문 옵션 등)은 확정된 내용이 아니다. 현재 DB 스크립트는 명세서와 맞지 않는 부분이 있으므로 부록 B를 함께 확인한다.
+문서의 "부록 B. 확인이 필요한 사항"(배달 예정 시각, 질환 항목 목록, 바로 주문 옵션 등)은 확정된 내용이 아니다. DB 구조는 ERD 설계서를 기준으로 하며, ERD의 "9. 확인이 필요한 사항"도 확정되지 않은 내용이다.
 
 ## 명령어
 
@@ -100,25 +100,34 @@ npm run preview
 - 인증 정보: `authentication.getName()`이 회원 PK 문자열이고, 권한은 `ROLE_<role>`이다.
 - JWT: `JwtProvider`로 발급·검증한다. `JWT_SECRET`은 Base64 문자열이어야 한다. 만료 설정값은 밀리초다.
 - 쿠키: `CookieManager`가 리프레시 토큰 쿠키를 다룬다. 쿠키 경로가 `/api/auth/reissue-token`이라 로그아웃 등 다른 경로의 요청에는 쿠키가 실리지 않는다.
-- 파일: `MinioManager`의 `validateImage` → `generateObjectKey` → `uploadFile` → `createMinioObjectUri` 순서로 쓴다. 클라이언트가 보낸 이미지 주소는 `validateImageExistsInMinio`로 확인한다. `users.profile`은 `VARCHAR(100)`이라 전체 URI를 저장하면 여유가 거의 없다.
+- 파일: `MinioManager`의 `validateImage` → `generateObjectKey` → `uploadFile` → `createMinioObjectUri` 순서로 쓴다. 클라이언트가 보낸 이미지 주소는 `validateImageExistsInMinio`로 확인한다. `users.profile`은 `VARCHAR(255)`이고 전체 URI를 저장한다.
 
-### 코드와 DB 값의 불일치 (미해결)
+### 역할 값 (미해결)
 
-인증 기능을 만들기 전에 팀에서 맞춰야 한다. 임의로 한쪽을 고치지 말 것.
+인증·권한 기능을 만들기 전에 팀에서 정해야 한다. 임의로 정하지 말 것.
 
-| 항목 | 코드 enum | DB 더미데이터 |
-|---|---|---|
-| role | `RolePolicy`: `NORMAL`, `SUPER` | `USER`, `OWNER` |
-| provider | `ProviderPolicy`: `NONE`, `KAKAO`, `GOOGLE` | `LOCAL`, `KAKAO`, `NAVER`, `GOOGLE` |
+- 역할은 네 가지인데 `RolePolicy`에는 `NORMAL`, `SUPER`만 있고 더미데이터도 이 두 값만 쓴다. `SUPER`는 본사 관리자다.
+- 사용자, 직영점, 배달원은 모두 `NORMAL`이다. 직영점 계정은 `stores.user_id`, 배달원은 `users.store_id`로만 구분된다.
+- `provider`는 더미데이터가 모두 `NONE`이며 `ProviderPolicy`(`NONE`, `KAKAO`, `GOOGLE`) 안에서 쓴다.
 
 ### DB
 
-DB 스크립트는 `feat/db` 브랜치에서 추가했다. `dev`에 병합되기 전에는 다른 브랜치에 없다.
+DB 스크립트는 `feat/db` 브랜치에서 작업한다. `dev`에 병합되기 전에는 다른 브랜치에 없다. 구조의 기준은 ERD 설계서(0.2, 초안)다.
 
-- 테이블: `users`, `stores`, `menus`, `posts`, `carts`, `carts_item`, `orders`, `order_item`, `payments`.
+- 테이블 21개:
+  - 회원·직영점: `users`, `stores`
+  - 메뉴: `menus`, `disease_tags`, `menu_disease_tags`
+  - 재료·재고: `ingredients`, `menu_ingredients`, `store_stocks`, `store_menu_soldouts`, `supply_requests`
+  - 장바구니·주문·결제: `carts`, `carts_item`, `orders`, `order_item`, `payments`
+  - 정기배송: `subscriptions`, `subscription_schedules`, `subscription_schedule_items`, `subscription_skips`
+  - 리뷰·문의: `reviews`, `inquiries`
+- 주문 상태, 끼니 등 상태 값은 한글(`주문접수`, `아침`)로 저장하고 있다. ERD에서는 미확정이다.
+- 생성 스크립트는 맨 위에서 `DROP TABLE IF EXISTS`로 테이블을 지우고 다시 만들므로, 실행하면 기존 데이터가 모두 삭제된다. 테이블을 추가하면 DROP 문도 추가한다.
 - 소프트 삭제를 `deleted_at`으로 한다. `carts`는 `cart_deleted_at`, `orders`는 `order_deleted_at`처럼 접두사가 붙는 테이블이 있다.
 - `updated_at` 계열 컬럼에는 `ON UPDATE`가 없으므로 UPDATE 문에서 직접 갱신한다.
-- 스키마에 오타인 컬럼명이 있다: `menus.is_sild_out`, `carts_item.cart_dtail_id`. 매퍼와 DTO는 실제 컬럼명에 맞추고, 이름 변경은 팀 합의 후에 한다.
+- 컬럼명은 `menus.is_sold_out`, `carts_item.cart_detail_id`다. 예전 스크립트의 `is_sild_out`, `cart_dtail_id`는 쓰지 않는다. 그 이름으로 만든 로컬 DB는 생성 스크립트와 더미데이터를 다시 실행한다.
+- 금액 컬럼은 모두 `BIGINT`다.
+- 장바구니에는 정기배송을 담지 않는다. 결제한 주의 정기배송은 바꾸지 않고, 변경은 다음 주부터 적용한다(`subscription_schedules`의 `effective_from`, `effective_to`).
 
 ## 프론트–백엔드 계약
 
